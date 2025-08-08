@@ -1,3 +1,4 @@
+
 'use client'
 
 import Link from 'next/link'
@@ -11,6 +12,7 @@ import {
   MessageSquare,
   Trophy,
   Users,
+  Activity,
 } from 'lucide-react'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -56,6 +58,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <Link href="/dashboard">
                   <Home />
                   <span>Painel</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild isActive={isActive('/dashboard/feed')} tooltip="Feed">
+                <Link href="/dashboard/feed">
+                  <Activity />
+                  <span>Feed</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
