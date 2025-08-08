@@ -1,8 +1,8 @@
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { MapPin, Tag, Search, Flame, Heart, MessageCircle, Share2 } from "lucide-react"
+import { Separator } from "@/components/ui/separator"
+import { Image as ImageIcon, Video, Calendar, MapPin, Heart, MessageCircle, Share2, Flame } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 
@@ -51,37 +51,32 @@ export default function FeedPage() {
     <div className="max-w-2xl mx-auto flex flex-col gap-6">
       <Card>
         <CardHeader>
-          <CardTitle className="text-xl font-bold">Filtrar Feed</CardTitle>
-          <p className="text-muted-foreground text-sm">
-            Encontre as atividades mais relevantes para você.
-          </p>
+           <div className="flex items-center gap-3">
+              <Avatar>
+                  <AvatarImage src="https://placehold.co/100x100.png?text=UA" alt="Usuário Atual" data-ai-hint="person avatar" />
+                  <AvatarFallback>UA</AvatarFallback>
+              </Avatar>
+              <Textarea placeholder="No que você está pensando?" className="bg-transparent border-none focus-visible:ring-0 text-base resize-none" rows={2}/>
+           </div>
         </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="relative">
-                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input id="location" placeholder="Sua localização: São Paulo, SP" className="pl-10" />
-            </div>
-            <div>
-              <Select>
-                <SelectTrigger>
-                  <Tag className="mr-2 h-4 w-4 text-muted-foreground" />
-                  <SelectValue placeholder="Todas as Categorias" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="networking">Networking</SelectItem>
-                  <SelectItem value="vaga">Vagas</SelectItem>
-                  <SelectItem value="evento">Eventos</SelectItem>
-                  <SelectItem value="indicacao">Indicações</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="md:col-span-2">
-              <Button className="w-full">
-                <Search className="mr-2 h-4 w-4" />
-                Filtrar Atividades
+        <CardContent className="pt-0">
+          <Separator className="mb-4 mt-0" />
+          <div className="flex justify-between items-center">
+            <div className="flex gap-1 md:gap-2">
+              <Button variant="ghost" size="sm">
+                <ImageIcon className="h-5 w-5 text-green-500" />
+                <span className="hidden md:inline-block ml-2">Foto</span>
+              </Button>
+              <Button variant="ghost" size="sm">
+                <Video className="h-5 w-5 text-red-500" />
+                <span className="hidden md:inline-block ml-2">Vídeo</span>
+              </Button>
+              <Button variant="ghost" size="sm">
+                <Calendar className="h-5 w-5 text-blue-500" />
+                 <span className="hidden md:inline-block ml-2">Evento</span>
               </Button>
             </div>
+            <Button>Publicar</Button>
           </div>
         </CardContent>
       </Card>
