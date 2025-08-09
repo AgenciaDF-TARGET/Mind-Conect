@@ -23,7 +23,6 @@ export default function RootLayout({
       <body className="font-body antialiased">
         {children}
         <Toaster />
-        <Script src="https://meet.jit.si/external_api.js" async />
       </body>
     </html>
   );

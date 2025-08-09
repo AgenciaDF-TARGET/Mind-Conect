@@ -39,9 +39,12 @@ import {
 } from '@/components/ui/sidebar'
 import { usePathname } from 'next/navigation'
 import { Logo } from '@/components/logo'
+import { SheetTitle } from '@/components/ui/sheet'
+import { cn } from '@/lib/utils'
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
+  const isMeetingPage = pathname.includes('/dashboard/eventos/') && pathname.split('/').length > 3;
 
   const isActive = (path: string) => pathname === path
 
@@ -49,6 +52,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <SidebarProvider>
       <Sidebar>
         <SidebarHeader>
+           <SheetTitle className='hidden'>Menu</SheetTitle>
           <Logo />
         </SidebarHeader>
         <SidebarContent>
@@ -117,7 +121,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
-        <header className="flex h-14 items-center gap-4 border-b bg-card px-4 md:px-6 sticky top-0 z-30">
+        <header className={cn(
+          "flex h-14 items-center gap-4 border-b bg-card px-4 md:px-6 sticky top-0 z-30",
+          isMeetingPage && "hidden"
+        )}>
           <SidebarTrigger className="md:hidden" />
           <div className="flex-1">
             <h1 className="text-lg font-semibold">
@@ -158,7 +165,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </DropdownMenu>
           </div>
         </header>
-        <main className="flex-1 p-4 md:p-6">{children}</main>
+        <main className={cn(
+          "flex-1 p-4 md:p-6",
+          isMeetingPage && "p-0"
+          )}>
+          {children}
+        </main>
       </SidebarInset>
     </SidebarProvider>
   )
