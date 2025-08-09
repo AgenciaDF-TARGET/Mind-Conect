@@ -33,8 +33,18 @@ export function JitsiMeetModal({ roomName, userName, isOpen, onClose }: JitsiMee
         },
         configOverwrite: {
           prejoinPageEnabled: false,
-          startWithAudioMuted: true,
-          startWithVideoMuted: true,
+          startWithAudioMuted: false,
+          startWithVideoMuted: false, // Iniciar com vídeo ligado
+          requireDisplayName: true,
+          constraints: {
+            video: {
+              height: {
+                ideal: 720,
+                max: 720,
+                min: 240,
+              },
+            },
+          },
         },
         interfaceConfigOverwrite: {
           SHOW_JITSI_WATERMARK: false,
@@ -49,6 +59,11 @@ export function JitsiMeetModal({ roomName, userName, isOpen, onClose }: JitsiMee
         },
       }
       jitsiApiRef.current = new window.JitsiMeetExternalAPI(domain, options)
+
+      // Solicitar permissões ao carregar
+      jitsiApiRef.current.executeCommand('toggleVideo');
+      jitsiApiRef.current.executeCommand('toggleAudio');
+
 
       jitsiApiRef.current.addEventListener('videoConferenceLeft', () => {
         onClose();
