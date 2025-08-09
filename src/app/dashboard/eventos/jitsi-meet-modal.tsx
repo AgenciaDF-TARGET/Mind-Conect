@@ -21,7 +21,7 @@ export function JitsiMeetModal({ roomName, userName, isOpen, onClose }: JitsiMee
   const jitsiApiRef = useRef<any>(null)
 
   useEffect(() => {
-    if (isOpen && typeof window.JitsiMeetExternalAPI !== "undefined") {
+    if (isOpen && typeof window.JitsiMeetExternalAPI !== "undefined" && jitsiContainerRef.current) {
       const domain = "meet.jit.si"
       const options = {
         roomName: roomName,
