@@ -1,8 +1,8 @@
 
 'use client'
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Video } from "lucide-react";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Video, CalendarPlus } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { useState } from "react";
 import { isSameDay } from "date-fns";
@@ -103,6 +103,12 @@ export default function EventosPage() {
                     }}
                 />
             </CardContent>
+             <CardFooter className="pt-6">
+                <Button className="w-full">
+                    <CalendarPlus className="mr-2 h-4 w-4"/>
+                    Criar Evento e Compartilhar
+                </Button>
+            </CardFooter>
          </Card>
        </div>
     </div>
