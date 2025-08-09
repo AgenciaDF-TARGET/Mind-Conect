@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useEffect, useRef } from "react"
@@ -21,7 +22,8 @@ export function JitsiMeetModal({ roomName, userName, isOpen, onClose }: JitsiMee
   const jitsiApiRef = useRef<any>(null)
 
   useEffect(() => {
-    if (isOpen && typeof window.JitsiMeetExternalAPI !== "undefined" && jitsiContainerRef.current) {
+    // Ensure Jitsi API is loaded and modal is open
+    if (isOpen && typeof window.JitsiMeetExternalAPI !== 'undefined') {
       const domain = "meet.jit.si"
       const options = {
         roomName: roomName,
@@ -33,8 +35,8 @@ export function JitsiMeetModal({ roomName, userName, isOpen, onClose }: JitsiMee
         },
         configOverwrite: {
           prejoinPageEnabled: false,
-          startWithAudioMuted: false,
-          startWithVideoMuted: false, // Iniciar com vídeo ligado
+          startWithVideoMuted: false, // Start with video on
+          startWithAudioMuted: false, // Start with audio on
           requireDisplayName: true,
           constraints: {
             video: {
@@ -58,19 +60,24 @@ export function JitsiMeetModal({ roomName, userName, isOpen, onClose }: JitsiMee
           ],
         },
       }
-      jitsiApiRef.current = new window.JitsiMeetExternalAPI(domain, options)
+      
+      // Dispose of previous instance if it exists
+      if(jitsiApiRef.current) {
+        jitsiApiRef.current.dispose();
+        jitsiApiRef.current = null;
+      }
 
-      // Solicitar permissões ao carregar
-      jitsiApiRef.current.executeCommand('toggleVideo');
-      jitsiApiRef.current.executeCommand('toggleAudio');
+      // Create new Jitsi instance only if container is available
+      if (jitsiContainerRef.current) {
+         jitsiApiRef.current = new window.JitsiMeetExternalAPI(domain, options)
 
-
-      jitsiApiRef.current.addEventListener('videoConferenceLeft', () => {
-        onClose();
-      });
-
+        jitsiApiRef.current.addEventListener('videoConferenceLeft', () => {
+            onClose();
+        });
+      }
     }
 
+    // Cleanup function to dispose of the Jitsi API instance when the component unmounts or modal closes
     return () => {
       if (jitsiApiRef.current) {
         jitsiApiRef.current.dispose()
