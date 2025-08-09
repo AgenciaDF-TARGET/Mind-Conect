@@ -7,6 +7,9 @@ import { Badge } from "@/components/ui/badge";
 import { Calendar } from "@/components/ui/calendar";
 import { useState } from "react";
 import { isSameDay } from "date-fns";
+import slugify from "slugify";
+import { JitsiMeetModal } from "./jitsi-meet-modal";
+import { Button } from "@/components/ui/button";
 
 const events = [
   {
@@ -38,6 +41,19 @@ const events = [
 
 export default function EventosPage() {
   const [date, setDate] = useState<Date | undefined>(new Date())
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [selectedRoom, setSelectedRoom] = useState("")
+
+  const handleOpenMeeting = (title: string) => {
+    const roomName = slugify(title, { lower: true, strict: true });
+    setSelectedRoom(roomName);
+    setIsModalOpen(true);
+  };
+
+  const handleCloseMeeting = () => {
+    setIsModalOpen(false);
+    setSelectedRoom("");
+  };
 
   const isEventOnline = (eventDate: Date) => {
       const today = new Date();
@@ -65,10 +81,10 @@ export default function EventosPage() {
                       {event.date.toLocaleDateString('pt-BR')} &middot; {event.location}
                     </p>
                   </div>
-                  <Badge variant={online ? "default" : "destructive"} className="flex items-center gap-2">
-                    <Video className={`h-4 w-4 ${online ? 'text-green-400' : 'text-red-400'}`} />
-                    <span>{online ? 'Online Agora' : 'Offline'}</span>
-                  </Badge>
+                   <Button onClick={() => online && handleOpenMeeting(event.title)} disabled={!online} size="sm">
+                     <Video className={`mr-2 h-4 w-4 ${online ? 'text-green-400' : 'text-red-400'}`} />
+                     <span>{online ? 'Entrar na Sala' : 'Offline'}</span>
+                   </Button>
                 </Card>
               )
             })}
@@ -100,6 +116,14 @@ export default function EventosPage() {
             </CardContent>
          </Card>
        </div>
+       {isModalOpen && (
+        <JitsiMeetModal
+          roomName={selectedRoom}
+          userName="Usuário Convidado"
+          isOpen={isModalOpen}
+          onClose={handleCloseMeeting}
+        />
+       )}
     </div>
   )
 }
