@@ -4,14 +4,14 @@
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Video, CalendarPlus } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
-import { useState } from "react";
-import { isSameDay, isToday } from "date-fns";
+import { useState, useEffect } from "react";
+import { isToday } from "date-fns";
 import slugify from "slugify";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { CreateEventModal } from "./create-event-modal";
 
-const initialEvents = [
+const getInitialEvents = () => [
   {
     title: 'Workshop de Vendas B2B',
     date: new Date(), // Live event
@@ -48,8 +48,14 @@ type Event = {
 
 export default function EventosPage() {
   const [date, setDate] = useState<Date | undefined>(new Date())
-  const [events, setEvents] = useState<Event[]>(initialEvents);
+  const [events, setEvents] = useState<Event[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isClient, setIsClient] = useState(false)
+
+  useEffect(() => {
+    setEvents(getInitialEvents());
+    setIsClient(true)
+  }, [])
 
   const handleCreateEvent = (newEvent: Omit<Event, 'image'> & { image?: string }) => {
     setEvents(prevEvents => [...prevEvents, { ...newEvent, image: newEvent.image || 'https://placehold.co/600x400.png' }].sort((a,b) => a.date.getTime() - b.date.getTime()));
@@ -70,7 +76,7 @@ export default function EventosPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            {events.map((event, index) => {
+            {isClient && events.map((event, index) => {
               const online = isEventOnline(event.date);
               const roomName = slugify(event.title, { lower: true, strict: true });
               return (
