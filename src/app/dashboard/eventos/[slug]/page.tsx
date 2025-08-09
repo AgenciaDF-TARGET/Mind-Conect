@@ -61,6 +61,7 @@ export default function MeetingPage() {
           interfaceConfigOverwrite: {
             SHOW_JITSI_WATERMARK: false,
             SHOW_WATERMARK_FOR_GUESTS: false,
+            SHOW_BRAND_WATERMARK: false,
             TOOLBAR_BUTTONS: [
               "microphone", "camera", "closedcaptions", "desktop", "fullscreen",
               "fodeviceselection", "hangup", "profile", "chat", "recording",
