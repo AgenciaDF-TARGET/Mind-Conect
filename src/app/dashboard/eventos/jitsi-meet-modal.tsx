@@ -22,72 +22,67 @@ export function JitsiMeetModal({ roomName, userName, isOpen, onClose }: JitsiMee
   const jitsiApiRef = useRef<any>(null)
 
   useEffect(() => {
-    // Ensure Jitsi API is loaded and modal is open
-    if (isOpen && typeof window.JitsiMeetExternalAPI !== 'undefined') {
-      const domain = "meet.jit.si"
-      const options = {
-        roomName: roomName,
-        width: "100%",
-        height: "100%",
-        parentNode: jitsiContainerRef.current,
-        userInfo: {
-          displayName: userName,
-        },
-        configOverwrite: {
-          prejoinPageEnabled: false,
-          startWithVideoMuted: false, // Start with video on
-          startWithAudioMuted: false, // Start with audio on
-          requireDisplayName: true,
-          constraints: {
-            video: {
-              height: {
-                ideal: 720,
-                max: 720,
-                min: 240,
-              },
-            },
+    // Function to initialize Jitsi
+    const startJitsi = () => {
+      // Ensure container is available and no existing API instance
+      if (jitsiContainerRef.current && !jitsiApiRef.current) {
+        const domain = "meet.jit.si"
+        const options = {
+          roomName: roomName,
+          width: "100%",
+          height: "100%",
+          parentNode: jitsiContainerRef.current,
+          userInfo: {
+            displayName: userName,
           },
-        },
-        interfaceConfigOverwrite: {
-          SHOW_JITSI_WATERMARK: false,
-          SHOW_WATERMARK_FOR_GUESTS: false,
-          TOOLBAR_BUTTONS: [
-            "microphone", "camera", "closedcaptions", "desktop", "fullscreen",
-            "fodeviceselection", "hangup", "profile", "chat", "recording",
-            "livestreaming", "etherpad", "sharedvideo", "settings", "raisehand",
-            "videoquality", "filmstrip", "tileview", "videobackgroundblur",
-            "stats", "shortcuts", "help"
-          ],
-        },
-      }
-      
-      // Dispose of previous instance if it exists
-      if(jitsiApiRef.current) {
-        jitsiApiRef.current.dispose();
-        jitsiApiRef.current = null;
-      }
+          configOverwrite: {
+            prejoinPageEnabled: false,
+            startWithVideoMuted: false, // Start with video on
+            startWithAudioMuted: false, // Start with audio on
+            requireDisplayName: true,
+          },
+          interfaceConfigOverwrite: {
+            SHOW_JITSI_WATERMARK: false,
+            SHOW_WATERMARK_FOR_GUESTS: false,
+            TOOLBAR_BUTTONS: [
+              "microphone", "camera", "closedcaptions", "desktop", "fullscreen",
+              "fodeviceselection", "hangup", "profile", "chat", "recording",
+              "livestreaming", "etherpad", "sharedvideo", "settings", "raisehand",
+              "videoquality", "filmstrip", "tileview", "videobackgroundblur",
+              "stats", "shortcuts", "help"
+            ],
+          },
+        }
+        
+        const api = new window.JitsiMeetExternalAPI(domain, options)
+        jitsiApiRef.current = api
 
-      // Create new Jitsi instance only if container is available
-      if (jitsiContainerRef.current) {
-         jitsiApiRef.current = new window.JitsiMeetExternalAPI(domain, options)
-
-        jitsiApiRef.current.addEventListener('videoConferenceLeft', () => {
-            onClose();
-        });
+        api.addEventListener('videoConferenceLeft', () => {
+          onClose()
+        })
       }
     }
 
-    // Cleanup function to dispose of the Jitsi API instance when the component unmounts or modal closes
-    return () => {
+    // Function to cleanup Jitsi instance
+    const cleanupJitsi = () => {
       if (jitsiApiRef.current) {
         jitsiApiRef.current.dispose()
         jitsiApiRef.current = null
       }
     }
+
+    if (isOpen && typeof window.JitsiMeetExternalAPI !== 'undefined') {
+      startJitsi()
+    }
+
+    // Return a cleanup function
+    return () => {
+      cleanupJitsi()
+    }
   }, [isOpen, roomName, userName, onClose])
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose() }}>
       <DialogContent className="max-w-4xl h-[90vh] p-0">
         <DialogHeader className="hidden">
            <DialogTitle>Sala de Evento: {roomName}</DialogTitle>
