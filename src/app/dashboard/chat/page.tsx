@@ -7,7 +7,9 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { MoreVertical, Search, Send, Smile } from 'lucide-react'
+import { MoreVertical, Search, Send, Users, Video, Paperclip, Mic } from 'lucide-react'
+import Link from 'next/link'
+import slugify from 'slugify'
 
 const contacts = [
   {
@@ -89,14 +91,27 @@ export default function ChatPage() {
     setMessages(updatedMessages)
     setNewMessage('')
   }
+  
+  const getJitsiRoomName = () => {
+      if (!selectedContact) return '';
+      // Create a consistent room name by sorting IDs and joining them
+      const roomName = `chat-${[1, selectedContact.id].sort().join('-')}`;
+      return slugify(roomName, { lower: true, strict: true });
+  }
 
   return (
     <Card className="h-[calc(100vh-theme(spacing.20))] flex overflow-hidden">
       {/* Left Pane: Contacts List */}
       <div className="w-1/3 border-r bg-muted/20 flex flex-col">
         <div className="p-4 border-b">
-            <h2 className="text-xl font-bold">Conversas</h2>
-            <div className="relative mt-4">
+            <div className='flex justify-between items-center mb-4'>
+                <h2 className="text-xl font-bold">Conversas</h2>
+                <Button variant="ghost" size="icon">
+                    <Users className="h-5 w-5" />
+                    <span className="sr-only">Criar novo grupo</span>
+                </Button>
+            </div>
+            <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input placeholder="Pesquisar ou começar uma nova conversa" className="pl-10" />
             </div>
@@ -136,7 +151,13 @@ export default function ChatPage() {
                 <p className="font-semibold">{selectedContact.name}</p>
                 <p className="text-sm text-muted-foreground">{selectedContact.online ? 'Online' : 'Offline'}</p>
               </div>
-              <div className="ml-auto">
+              <div className="ml-auto flex items-center gap-2">
+                 <Button variant="ghost" size="icon" asChild>
+                   <Link href={`/dashboard/eventos/${getJitsiRoomName()}`} target="_blank">
+                      <Video className="h-5 w-5" />
+                      <span className="sr-only">Iniciar chamada de vídeo</span>
+                   </Link>
+                </Button>
                 <Button variant="ghost" size="icon">
                   <MoreVertical className="h-5 w-5" />
                 </Button>
@@ -166,9 +187,10 @@ export default function ChatPage() {
             </ScrollArea>
 
             <div className="p-4 border-t bg-background">
-              <form className="flex items-center gap-4" onSubmit={handleSendMessage}>
+              <form className="flex items-center gap-2" onSubmit={handleSendMessage}>
                 <Button variant="ghost" size="icon" type='button'>
-                  <Smile className="h-5 w-5" />
+                  <Paperclip className="h-5 w-5" />
+                  <span className="sr-only">Anexar arquivo</span>
                 </Button>
                 <Input
                   autoComplete="off"
@@ -177,9 +199,15 @@ export default function ChatPage() {
                   onChange={(e) => setNewMessage(e.target.value)}
                   className="flex-1"
                 />
-                <Button type="submit" size="icon">
-                  <Send className="h-5 w-5" />
-                </Button>
+                 {newMessage.trim() ? (
+                    <Button type="submit" size="icon">
+                        <Send className="h-5 w-5" />
+                    </Button>
+                ) : (
+                    <Button type="button" size="icon">
+                        <Mic className="h-5 w-5" />
+                    </Button>
+                )}
               </form>
             </div>
           </>
@@ -192,3 +220,5 @@ export default function ChatPage() {
     </Card>
   )
 }
+
+  
