@@ -5,12 +5,13 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Video, CalendarPlus } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { useState } from "react";
-import { isSameDay } from "date-fns";
+import { isSameDay, isToday } from "date-fns";
 import slugify from "slugify";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { CreateEventModal } from "./create-event-modal";
 
-const events = [
+const initialEvents = [
   {
     title: 'Workshop de Vendas B2B',
     date: new Date(), // Live event
@@ -38,12 +39,24 @@ const events = [
   },
 ];
 
+type Event = {
+    title: string;
+    date: Date;
+    location: string;
+    image?: string;
+}
+
 export default function EventosPage() {
   const [date, setDate] = useState<Date | undefined>(new Date())
+  const [events, setEvents] = useState<Event[]>(initialEvents);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const handleCreateEvent = (newEvent: Omit<Event, 'image'> & { image?: string }) => {
+    setEvents(prevEvents => [...prevEvents, { ...newEvent, image: newEvent.image || 'https://placehold.co/600x400.png' }].sort((a,b) => a.date.getTime() - b.date.getTime()));
+  };
 
   const isEventOnline = (eventDate: Date) => {
-      const today = new Date();
-      return isSameDay(eventDate, today);
+      return isToday(eventDate);
   }
 
   return (
@@ -65,7 +78,7 @@ export default function EventosPage() {
                   <div className="mb-4 sm:mb-0">
                     <h3 className="font-semibold">{event.title}</h3>
                     <p className="text-sm text-muted-foreground">
-                      {event.date.toLocaleDateString('pt-BR')} &middot; {event.location}
+                      {event.date.toLocaleDateString('pt-BR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })} &middot; {event.location}
                     </p>
                   </div>
                    <Button asChild disabled={!online} size="sm">
@@ -104,13 +117,18 @@ export default function EventosPage() {
                 />
             </CardContent>
              <CardFooter className="pt-6">
-                <Button className="w-full">
+                <Button className="w-full" onClick={() => setIsModalOpen(true)}>
                     <CalendarPlus className="mr-2 h-4 w-4"/>
                     Criar Evento e Compartilhar
                 </Button>
             </CardFooter>
          </Card>
        </div>
+       <CreateEventModal 
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onEventCreate={handleCreateEvent}
+       />
     </div>
   )
 }
