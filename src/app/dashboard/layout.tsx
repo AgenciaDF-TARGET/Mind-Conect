@@ -39,7 +39,6 @@ import {
 } from '@/components/ui/sidebar'
 import { usePathname } from 'next/navigation'
 import { Logo } from '@/components/logo'
-import { SheetTitle } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -52,7 +51,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <SidebarProvider>
       <Sidebar>
         <SidebarHeader>
-           <SheetTitle className='hidden'>Menu</SheetTitle>
           <Logo />
         </SidebarHeader>
         <SidebarContent>
