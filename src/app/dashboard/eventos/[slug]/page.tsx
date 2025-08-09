@@ -71,7 +71,7 @@ export default function MeetingPage() {
             ],
           },
           userInfo: {
-            displayName: 'Membro ConectaMente',
+            displayName: 'Anfitrião da Sala',
           },
         };
         const api = new window.JitsiMeetExternalAPI(domain, options);
