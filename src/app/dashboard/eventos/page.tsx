@@ -1,23 +1,105 @@
+
+'use client'
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Calendar } from "lucide-react";
+import { Calendar as CalendarIcon, Video } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Calendar } from "@/components/ui/calendar";
+import { useState } from "react";
+import { isSameDay } from "date-fns";
+
+const events = [
+  {
+    title: 'Workshop de Vendas B2B',
+    date: new Date(), // Live event
+    location: 'Online',
+  },
+  {
+    title: 'Mentoria de Marketing Digital',
+    date: new Date(new Date().setDate(new Date().getDate() + 5)),
+    location: 'Online',
+  },
+  {
+    title: 'Reunião de Networking Geral',
+    date: new Date(new Date().setDate(new Date().getDate() - 2)),
+    location: 'Online',
+  },
+  {
+    title: 'Apresentação de Startups (Pitch)',
+    date: new Date(new Date().setDate(new Date().getDate() + 10)),
+    location: 'Online',
+  },
+  {
+    title: 'Palestra sobre IA para Negócios',
+    date: new Date(new Date().setDate(new Date().getDate() + 1)),
+    location: 'Online',
+  },
+];
 
 export default function EventosPage() {
+  const [date, setDate] = useState<Date | undefined>(new Date())
+
+  const isEventOnline = (eventDate: Date) => {
+      const today = new Date();
+      return isSameDay(eventDate, today);
+  }
+
   return (
-    <div className="flex flex-1 items-center justify-center">
-      <Card className="w-full max-w-lg text-center">
-        <CardHeader>
-          <div className="mx-auto bg-primary/10 p-3 rounded-full w-fit">
-            <Calendar className="h-8 w-8 text-primary" />
-          </div>
-          <CardTitle className="mt-4 text-2xl font-bold">Espaço de Conexões ao Vivo</CardTitle>
-          <CardDescription>
-            Em breve, você poderá participar de reuniões, workshops e mentorias ao vivo para impulsionar seu networking e aprendizado.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <p className="text-muted-foreground">Aguarde o lançamento desta funcionalidade.</p>
-        </CardContent>
-      </Card>
+    <div className="grid gap-8 md:grid-cols-3">
+      <div className="md:col-span-2">
+         <Card>
+          <CardHeader>
+            <CardTitle className="text-2xl font-bold">Próximos Eventos ao Vivo</CardTitle>
+            <CardDescription>
+              Participe de reuniões, workshops e mentorias para impulsionar seu networking e aprendizado.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {events.map((event, index) => {
+              const online = isEventOnline(event.date);
+              return (
+                 <Card key={index} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4">
+                  <div className="mb-4 sm:mb-0">
+                    <h3 className="font-semibold">{event.title}</h3>
+                    <p className="text-sm text-muted-foreground">
+                      {event.date.toLocaleDateString('pt-BR')} &middot; {event.location}
+                    </p>
+                  </div>
+                  <Badge variant={online ? "default" : "destructive"} className="flex items-center gap-2">
+                    <Video className={`h-4 w-4 ${online ? 'text-green-400' : 'text-red-400'}`} />
+                    <span>{online ? 'Online Agora' : 'Offline'}</span>
+                  </Badge>
+                </Card>
+              )
+            })}
+          </CardContent>
+        </Card>
+      </div>
+       <div>
+         <Card className="sticky top-20">
+            <CardHeader>
+                <CardTitle>Calendário</CardTitle>
+            </CardHeader>
+            <CardContent className="p-0 flex justify-center">
+                 <Calendar
+                    mode="single"
+                    selected={date}
+                    onSelect={setDate}
+                    className="rounded-md"
+                    disabled={(date) => date < new Date(new Date().setDate(new Date().getDate() - 1))}
+                    modifiers={{
+                        event: events.map(e => e.date)
+                    }}
+                    modifiersStyles={{
+                        event: {
+                            color: 'hsl(var(--primary-foreground))',
+                            backgroundColor: 'hsl(var(--primary))'
+                        }
+                    }}
+                />
+            </CardContent>
+         </Card>
+       </div>
     </div>
   )
 }
