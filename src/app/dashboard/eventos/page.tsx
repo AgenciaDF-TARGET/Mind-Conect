@@ -5,37 +5,43 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Video, CalendarPlus } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { useState, useEffect } from "react";
-import { isToday } from "date-fns";
+import { isToday, isSameDay } from "date-fns";
 import slugify from "slugify";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { CreateEventModal } from "./create-event-modal";
+import Image from "next/image";
 
 const getInitialEvents = () => [
   {
     title: 'Workshop de Vendas B2B',
     date: new Date(), // Live event
     location: 'Online',
+    image: 'https://placehold.co/600x400.png',
   },
   {
     title: 'Mentoria de Marketing Digital',
     date: new Date(new Date().setDate(new Date().getDate() + 5)),
     location: 'Online',
+    image: 'https://placehold.co/600x400.png',
   },
   {
     title: 'Reunião de Networking Geral',
     date: new Date(new Date().setDate(new Date().getDate() - 2)),
     location: 'Online',
+    image: 'https://placehold.co/600x400.png',
   },
   {
     title: 'Apresentação de Startups (Pitch)',
     date: new Date(new Date().setDate(new Date().getDate() + 10)),
     location: 'Online',
+    image: 'https://placehold.co/600x400.png',
   },
   {
     title: 'Palestra sobre IA para Negócios',
     date: new Date(new Date().setDate(new Date().getDate() + 1)),
     location: 'Online',
+    image: 'https://placehold.co/600x400.png',
   },
 ];
 
@@ -51,6 +57,7 @@ export default function EventosPage() {
   const [events, setEvents] = useState<Event[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isClient, setIsClient] = useState(false)
+  const [hoveredEvent, setHoveredEvent] = useState<Event | null>(null);
 
   useEffect(() => {
     setEvents(getInitialEvents());
@@ -59,6 +66,17 @@ export default function EventosPage() {
 
   const handleCreateEvent = (newEvent: Omit<Event, 'image'> & { image?: string }) => {
     setEvents(prevEvents => [...prevEvents, { ...newEvent, image: newEvent.image || 'https://placehold.co/600x400.png' }].sort((a,b) => a.date.getTime() - b.date.getTime()));
+  };
+
+  const handleDayMouseEnter = (day: Date) => {
+    const eventOnDay = events.find(event => isSameDay(event.date, day));
+    if (eventOnDay) {
+        setHoveredEvent(eventOnDay);
+    }
+  };
+
+  const handleDayMouseLeave = () => {
+    setHoveredEvent(null);
   };
 
   const isEventOnline = (eventDate: Date) => {
@@ -99,7 +117,7 @@ export default function EventosPage() {
           </CardContent>
         </Card>
       </div>
-       <div>
+       <div className="relative">
          <Card className="sticky top-20">
             <CardHeader>
                 <CardTitle>Calendário</CardTitle>
@@ -111,6 +129,8 @@ export default function EventosPage() {
                     onSelect={setDate}
                     className="rounded-md"
                     disabled={(date) => date < new Date(new Date().setDate(new Date().getDate() - 1))}
+                    onDayMouseEnter={handleDayMouseEnter}
+                    onDayMouseLeave={handleDayMouseLeave}
                     modifiers={{
                         event: events.map(e => e.date)
                     }}
@@ -129,6 +149,26 @@ export default function EventosPage() {
                 </Button>
             </CardFooter>
          </Card>
+         {hoveredEvent && (
+            <Card className="absolute z-10 w-64 -left-72 top-0 shadow-2xl animate-in fade-in-50">
+                {hoveredEvent.image && (
+                     <Image 
+                        src={hoveredEvent.image} 
+                        alt={hoveredEvent.title}
+                        width={256}
+                        height={128}
+                        className="w-full h-32 object-cover rounded-t-lg"
+                        data-ai-hint="conference presentation"
+                    />
+                )}
+                <CardHeader>
+                    <CardTitle className="text-base">{hoveredEvent.title}</CardTitle>
+                    <CardDescription className="text-xs">
+                        {hoveredEvent.date.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
+                    </CardDescription>
+                </CardHeader>
+            </Card>
+         )}
        </div>
        <CreateEventModal 
         isOpen={isModalOpen}
