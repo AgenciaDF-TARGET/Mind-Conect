@@ -71,7 +71,8 @@ export default function MeetingPage() {
             ],
           },
           userInfo: {
-            displayName: 'Anfitrião da Sala',
+            displayName: 'Usuário Atual',
+            email: 'usuario@exemplo.com'
           },
         };
         const api = new window.JitsiMeetExternalAPI(domain, options);
