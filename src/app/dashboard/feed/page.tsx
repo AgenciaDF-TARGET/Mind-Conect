@@ -1,6 +1,7 @@
 
 'use client'
 
+import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
@@ -8,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ThumbsUp, MessageCircle, Share2, Send, ImageIcon, VideoIcon } from "lucide-react";
 import Image from "next/image";
 
-const posts = [
+const initialPosts = [
   {
     id: 1,
     author: {
@@ -54,6 +55,31 @@ const posts = [
 ];
 
 export default function FeedPage() {
+  const [posts, setPosts] = useState(initialPosts);
+  const [newPostContent, setNewPostContent] = useState("");
+
+  const handlePost = () => {
+    if (newPostContent.trim() === "") return;
+
+    const newPost = {
+      id: Date.now(),
+      author: {
+        name: "Usuário",
+        avatarUrl: "https://placehold.co/100x100.png",
+        fallback: "EU",
+      },
+      time: "agora mesmo",
+      content: newPostContent,
+      imageUrl: null,
+      imageHint: null,
+      likes: 0,
+      comments: 0,
+    };
+
+    setPosts([newPost, ...posts]);
+    setNewPostContent("");
+  };
+
   return (
     <div className="max-w-3xl mx-auto grid gap-8">
       <h1 className="text-3xl font-bold tracking-tight">Feed de Atividades</h1>
@@ -65,7 +91,12 @@ export default function FeedPage() {
               <AvatarImage src="https://placehold.co/100x100.png" alt="Seu Avatar" data-ai-hint="person avatar" />
               <AvatarFallback>EU</AvatarFallback>
             </Avatar>
-            <Textarea placeholder="Compartilhe uma novidade, foto ou vídeo..." className="flex-1 min-h-[60px]" />
+            <Textarea 
+              placeholder="Compartilhe uma novidade, foto ou vídeo..." 
+              className="flex-1 min-h-[60px]" 
+              value={newPostContent}
+              onChange={(e) => setNewPostContent(e.target.value)}
+            />
           </div>
         </CardHeader>
         <CardFooter className="flex justify-between items-center">
@@ -79,7 +110,7 @@ export default function FeedPage() {
               <span className="sr-only">Adicionar Vídeo</span>
             </Button>
           </div>
-          <Button>
+          <Button onClick={handlePost}>
             <Send className="mr-2 h-4 w-4" />
             Postar
           </Button>
