@@ -4,10 +4,10 @@
 import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { ThumbsUp, MessageCircle, Share2, ImageIcon, Users, Smile, MapPin, GitCommit, MoreHorizontal, X } from "lucide-react";
+import { ThumbsUp, MessageCircle, Share2, ImageIcon, Users, Smile, MapPin, GitCommit, MoreHorizontal, X, Video } from "lucide-react";
 import Image from "next/image";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -69,9 +69,9 @@ export default function FeedPage() {
     const newPost = {
       id: Date.now(),
       author: {
-        name: "Usuário",
+        name: "Usuário Atual",
         avatarUrl: "https://placehold.co/100x100.png",
-        fallback: "EU",
+        fallback: "UA",
       },
       time: "agora mesmo",
       content: newPostContent,
@@ -113,7 +113,7 @@ export default function FeedPage() {
           <div className="flex items-center gap-4">
             <Avatar>
               <AvatarImage src="https://placehold.co/100x100.png" alt="Seu Avatar" data-ai-hint="person avatar" />
-              <AvatarFallback>EU</AvatarFallback>
+              <AvatarFallback>UA</AvatarFallback>
             </Avatar>
             <button 
               onClick={() => setIsModalOpen(true)}
@@ -126,11 +126,11 @@ export default function FeedPage() {
           <div className="flex justify-around">
              <Button variant="ghost" className="flex-1" onClick={() => setIsModalOpen(true)}>
                 <ImageIcon className="mr-2 text-green-500" />
-                <span>Foto/Vídeo</span>
+                <span>Foto</span>
              </Button>
              <Button variant="ghost" className="flex-1" onClick={() => setIsModalOpen(true)}>
-                <Smile className="mr-2 text-yellow-500" />
-                <span>Sentimento/Atividade</span>
+                <Video className="mr-2 text-blue-500" />
+                <span>Vídeo</span>
              </Button>
           </div>
         </CardContent>
@@ -149,11 +149,10 @@ export default function FeedPage() {
             <div className="flex items-center gap-3">
               <Avatar>
                 <AvatarImage src="https://placehold.co/100x100.png" alt="Seu Avatar" data-ai-hint="person avatar" />
-                <AvatarFallback>EU</AvatarFallback>
+                <AvatarFallback>UA</AvatarFallback>
               </Avatar>
               <div>
-                <p className="font-semibold">Usuário</p>
-                {/* Could be a dropdown for audience */}
+                <p className="font-semibold">Usuário Atual</p>
               </div>
             </div>
             
@@ -247,5 +246,4 @@ export default function FeedPage() {
       </div>
     </div>
   );
-
-    
+}

@@ -7,6 +7,7 @@ import {
   Home,
   LogOut,
   Newspaper,
+  Users,
 } from 'lucide-react'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -42,7 +43,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <SidebarProvider>
       <Sidebar>
         <SidebarHeader>
-           <h1 className="text-xl font-semibold text-sidebar-foreground">Meu App</h1>
+           <h1 className="text-xl font-semibold text-sidebar-foreground">ConectaMente</h1>
         </SidebarHeader>
         <SidebarContent>
           <SidebarMenu>
@@ -59,6 +60,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <Link href="/dashboard/feed">
                   <Newspaper />
                   <span>Feed</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild isActive={isActive('/dashboard/conexoes')} tooltip="Conexões">
+                <Link href="/dashboard/conexoes">
+                  <Users />
+                  <span>Conexões</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
