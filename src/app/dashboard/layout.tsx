@@ -11,6 +11,7 @@ import {
   MessageSquare,
   Newspaper,
   Search,
+  Trophy,
   User,
   Users,
 } from 'lucide-react'
@@ -39,6 +40,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     { href: '/dashboard/conexoes', icon: Users, label: 'Conexões' },
     { href: '/dashboard/chat', icon: MessageSquare, label: 'Chat' },
     { href: '/dashboard/eventos', icon: Calendar, label: 'Eventos' },
+    { href: '/dashboard/ranking', icon: Trophy, label: 'Ranking' },
     { href: '/dashboard/profile/usuario-atual', icon: User, label: 'Perfil' },
   ]
 
