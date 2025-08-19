@@ -2,8 +2,6 @@
 'use client'
 
 import { useState, useEffect } from "react";
-import { getAuth, onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
-import { app } from '@/lib/firebase';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,6 +11,7 @@ import { ThumbsUp, MessageCircle, Share2, ImageIcon, Users, Smile, MapPin, GitCo
 import Image from "next/image";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useUser } from "@/contexts/user-context";
 
 const initialPosts = [
   {
@@ -64,17 +63,7 @@ export default function FeedPage() {
   const [newPostContent, setNewPostContent] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
-  const [user, setUser] = useState<FirebaseUser | null>(null);
-  const [loading, setLoading] = useState(true);
-  const auth = getAuth(app);
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      setLoading(false);
-    });
-    return () => unsubscribe();
-  }, [auth]);
+  const { user, loading } = useUser();
 
   const handlePost = () => {
     if ((newPostContent.trim() === "" && !previewImage) || !user) return;

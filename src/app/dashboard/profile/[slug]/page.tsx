@@ -3,8 +3,7 @@
 
 import { useState, useEffect, type ChangeEvent } from 'react';
 import { useParams } from 'next/navigation';
-import { getAuth, onAuthStateChanged, updateProfile, User as FirebaseUser } from 'firebase/auth';
-import { app } from '@/lib/firebase';
+import { updateProfile } from 'firebase/auth';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,6 +13,7 @@ import Image from "next/image";
 import Link from "next/link";
 import EditProfileModal from './edit-profile-modal';
 import { useToast } from '@/hooks/use-toast';
+import { useUser } from '@/contexts/user-context';
 
 type ProfileData = {
     name: string;
@@ -61,43 +61,36 @@ const initialProfileData: Omit<ProfileData, 'name' | 'avatarUrl'> = {
 export default function ProfilePage() {
   const params = useParams();
   const { toast } = useToast();
-  const [user, setUser] = useState<FirebaseUser | null>(null);
+  const { user, loading, setUser } = useUser();
   const [profileData, setProfileData] = useState<ProfileData | null>(null);
-  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const auth = getAuth(app);
   
   const slug = typeof params.slug === 'string' ? params.slug : '';
   const isCurrentUser = slug === 'usuario-atual';
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      if (currentUser) {
-          setProfileData({
-              ...initialProfileData,
-              name: currentUser.displayName || "Usuário",
-              avatarUrl: currentUser.photoURL || "https://placehold.co/150x150.png",
-          });
-      } else {
-          // Mock data for a non-logged-in user viewing a profile
-          setProfileData({
-              ...initialProfileData,
-              name: "Fernanda Lima",
-              avatarUrl: "https://placehold.co/150x150.png",
-          });
-      }
-      setLoading(false);
-    });
-    return () => unsubscribe();
-  }, [auth]);
+    if (user) {
+        setProfileData({
+            ...initialProfileData,
+            name: user.displayName || "Usuário",
+            avatarUrl: user.photoURL || "https://placehold.co/150x150.png",
+        });
+    } else if (!loading) {
+        // Mock data for a non-logged-in user viewing a profile
+        setProfileData({
+            ...initialProfileData,
+            name: "Fernanda Lima",
+            avatarUrl: "https://placehold.co/150x150.png",
+        });
+    }
+  }, [user, loading]);
 
 
   const handleProfileUpdate = async (updatedData: { name: string; title: string; location: string; about: string; }) => {
     if (user) {
         try {
             await updateProfile(user, { displayName: updatedData.name });
-            setUser({ ...user, displayName: updatedData.name }); // Optimistic update for local state
+            setUser({ ...user, displayName: updatedData.name }); 
             setProfileData(prevData => prevData ? { ...prevData, ...updatedData } : null);
             toast({
                 title: "Sucesso!",
@@ -133,18 +126,15 @@ export default function ProfilePage() {
   const handleAvatarImageChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file && user && profileData) {
-      // In a real-world scenario, you would upload this to Firebase Storage.
-      // For now, we'll just show a preview.
       const reader = new FileReader();
       reader.onloadend = async () => {
         const dataUrl = reader.result as string;
         try {
-           // Update local state for immediate feedback
+          // Update local component state for immediate feedback
           setProfileData({ ...profileData, avatarUrl: dataUrl });
+          // Update the user context so it reflects everywhere
+          setUser({...user, photoURL: dataUrl});
           
-          // The line below is removed to prevent the "Photo URL too long" error.
-          // await updateProfile(user, { photoURL: dataUrl });
-
           toast({
             title: "Foto de perfil atualizada!",
             description: "Sua nova foto de perfil está visível (Apenas visualização).",
@@ -163,20 +153,12 @@ export default function ProfilePage() {
   };
 
 
-  if (loading) {
+  if (loading || !profileData) {
     return (
         <div className="flex justify-center items-center h-screen">
             <Loader2 className="h-8 w-8 animate-spin" />
         </div>
     );
-  }
-
-  if (!profileData) {
-      return (
-        <div className="flex justify-center items-center h-screen">
-           <p>Não foi possível carregar o perfil.</p>
-        </div>
-      );
   }
 
   const profileName = isCurrentUser ? user?.displayName : profileData.name;

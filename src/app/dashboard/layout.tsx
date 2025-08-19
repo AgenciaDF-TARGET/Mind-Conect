@@ -34,20 +34,11 @@ import { Input } from '@/components/ui/input'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton';
+import { UserProvider, useUser } from '@/contexts/user-context';
 
-export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const [user, setUser] = useState<FirebaseUser | null>(null);
-  const [loading, setLoading] = useState(true);
-  const auth = getAuth(app);
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      setLoading(false);
-    });
-    return () => unsubscribe();
-  }, [auth]);
+  const { user, loading } = useUser();
   
   const isActive = (path: string) => pathname === path || (path !== '/dashboard' && pathname.startsWith(path));
 
@@ -61,7 +52,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   ]
 
   const userAvatarFallback = user?.displayName ? user.displayName.substring(0, 2).toUpperCase() : "US";
-
+  
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
       <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6">
@@ -145,5 +136,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
       </main>
     </div>
+  )
+}
+
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <UserProvider>
+      <DashboardLayoutContent>{children}</DashboardLayoutContent>
+    </UserProvider>
   )
 }
