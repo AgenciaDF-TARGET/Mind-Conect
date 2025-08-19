@@ -18,7 +18,7 @@ import { useToast } from '@/hooks/use-toast';
 
 const formSchema = z.object({
   email: z.string().email({ message: "Por favor, insira um e-mail válido." }),
-  password: z.string().min(6, { message: "A senha deve ter pelo menos 6 caracteres." }),
+  password: z.string().min(1, { message: "A senha não pode estar em branco." }),
 });
 
 const ADMIN_EMAIL = 'admin@conectamente.com';
@@ -50,9 +50,13 @@ export default function LoginPage() {
       }
     } catch (error: any) {
       console.error("Erro no login:", error);
+       let description = "Ocorreu um erro desconhecido. Tente novamente.";
+      if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
+        description = "E-mail ou senha inválidos. Por favor, verifique e tente novamente.";
+      }
       toast({
         title: "Erro no login",
-        description: "Credenciais inválidas. Por favor, tente novamente.",
+        description: description,
         variant: "destructive",
       });
     }

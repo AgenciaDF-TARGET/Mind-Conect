@@ -23,6 +23,7 @@ const formSchema = z.object({
   password: z.string().min(6, { message: "A senha deve ter pelo menos 6 caracteres." }),
 });
 
+const ADMIN_EMAIL = 'admin@conectamente.com';
 
 export default function CadastroPage() {
   const router = useRouter();
@@ -52,7 +53,13 @@ export default function CadastroPage() {
         title: "Sucesso!",
         description: "Sua conta foi criada com sucesso.",
       });
-      router.push('/dashboard/profile/usuario-atual');
+
+      if (userCredential.user.email === ADMIN_EMAIL) {
+        router.push('/dashboard');
+      } else {
+        router.push('/dashboard/profile/usuario-atual');
+      }
+
     } catch (error: any) {
       console.error("Erro no cadastro:", error);
        toast({
