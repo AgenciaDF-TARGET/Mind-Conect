@@ -1,10 +1,12 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Search, UserPlus } from "lucide-react";
+import Link from "next/link";
+import slugify from "slugify";
 
 const suggestedUsers = [
   {
@@ -51,6 +53,9 @@ const suggestedUsers = [
   },
 ];
 
+const generateSlug = (name: string) => {
+    return slugify(name, { lower: true, strict: true });
+}
 
 export default function ConnectionsPage() {
   return (
@@ -77,11 +82,13 @@ export default function ConnectionsPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 {suggestedUsers.map((user) => (
                     <Card key={user.name} className="flex flex-col items-center text-center p-6 shadow-lg hover:shadow-xl transition-shadow duration-300">
-                        <Avatar className="h-24 w-24 mb-4">
-                            <AvatarImage src={user.avatarUrl} alt={user.name} data-ai-hint="person avatar" />
-                            <AvatarFallback>{user.fallback}</AvatarFallback>
-                        </Avatar>
-                        <h3 className="font-semibold text-lg">{user.name}</h3>
+                        <Link href={`/dashboard/profile/${generateSlug(user.name)}`} className="w-full">
+                            <Avatar className="h-24 w-24 mb-4 mx-auto">
+                                <AvatarImage src={user.avatarUrl} alt={user.name} data-ai-hint="person avatar" />
+                                <AvatarFallback>{user.fallback}</AvatarFallback>
+                            </Avatar>
+                            <h3 className="font-semibold text-lg">{user.name}</h3>
+                        </Link>
                         <p className="text-sm text-muted-foreground mb-2">{user.title}</p>
                         <p className="text-xs text-muted-foreground mb-4">{user.mutual} conexões em comum</p>
                         <Button className="w-full">
