@@ -26,6 +26,12 @@ export default function LoginPage() {
             <Button type="submit" className="w-full" asChild>
                 <Link href="/dashboard">Entrar</Link>
             </Button>
+            <div className="mt-4 text-center text-sm">
+              Não tem uma conta?{' '}
+              <Link href="/cadastro" className="underline">
+                Cadastre-se
+              </Link>
+            </div>
           </div>
         </CardContent>
       </Card>
