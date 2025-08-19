@@ -9,57 +9,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
-import { ThumbsUp, MessageCircle, Share2, ImageIcon, Users, Smile, MapPin, GitCommit, MoreHorizontal, X, Video, Loader2, Trash2 } from "lucide-react";
+import { ThumbsUp, MessageCircle, Share2, ImageIcon, Users, Smile, MapPin, GitCommit, MoreHorizontal, X, Video, Loader2, Trash2, Newspaper } from "lucide-react";
 import Image from "next/image";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useUser } from "@/contexts/user-context";
 import { useToast } from "@/hooks/use-toast";
 
-const initialPosts = [
-  {
-    id: 1,
-    author: {
-      name: "Ana Silva",
-      avatarUrl: "https://placehold.co/100x100.png",
-      fallback: "AS",
-    },
-    time: "2 horas atrás",
-    content: "Acabei de participar de um webinar incrível sobre o futuro da inteligência artificial. Tantas novas ideias e oportunidades surgindo! Alguém mais assistiu?",
-    imageUrl: "https://placehold.co/600x400.png",
-    imageHint: "technology webinar",
-    likes: 120,
-    comments: 15,
-  },
-  {
-    id: 2,
-    author: {
-      name: "Carlos Mendes",
-      avatarUrl: "https://placehold.co/100x100.png",
-      fallback: "CM",
-    },
-    time: "5 horas atrás",
-    content: "Estamos contratando! Procurando por um desenvolvedor front-end talentoso para se juntar à nossa equipe. Se você é apaixonado por React e design, entre em contato! #vaga #frontend #react",
-    imageUrl: null,
-    imageHint: null,
-    likes: 89,
-    comments: 22,
-  },
-  {
-    id: 3,
-    author: {
-      name: "Beatriz Costa",
-      avatarUrl: "https://placehold.co/100x100.png",
-      fallback: "BC",
-    },
-    time: "1 dia atrás",
-    content: "Que evento de networking fantástico na semana passada! Conheci tantas pessoas inspiradoras e fiz conexões valiosas. Mal posso esperar pelo próximo.",
-    imageUrl: "https://placehold.co/600x400.png",
-    imageHint: "business networking",
-    likes: 234,
-    comments: 41,
-  },
-];
+const initialPosts: any[] = [];
 
 const ADMIN_EMAIL = 'admin@conectamente.com';
 
@@ -136,26 +93,36 @@ export default function FeedPage() {
     <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] lg:grid-cols-[280px_1fr_280px] gap-8 py-6">
       
       <aside className="hidden md:flex flex-col gap-6">
-        <Card>
-          <CardContent className="p-4 text-center">
-            <Avatar className="h-20 w-20 mx-auto mb-4">
-              <AvatarImage src={user?.photoURL || "https://placehold.co/100x100.png"} alt="Seu Avatar" data-ai-hint="person avatar" />
-              <AvatarFallback>{userAvatarFallback}</AvatarFallback>
-            </Avatar>
-            <h2 className="font-semibold">{user?.displayName || "Usuário"}</h2>
-            <p className="text-sm text-muted-foreground">Desenvolvedor Web</p>
-          </CardContent>
-          <CardFooter className="flex flex-col gap-2 p-4 border-t">
-              <div className="w-full flex justify-between text-sm">
-                <span>Conexões</span>
-                <span className="font-semibold text-primary">50</span>
-              </div>
-               <div className="w-full flex justify-between text-sm">
-                <span>Visitas ao perfil</span>
-                <span className="font-semibold text-primary">12</span>
-              </div>
-          </CardFooter>
-        </Card>
+        {user ? (
+            <Card>
+            <CardContent className="p-4 text-center">
+                <Avatar className="h-20 w-20 mx-auto mb-4">
+                <AvatarImage src={user?.photoURL || "https://placehold.co/100x100.png"} alt="Seu Avatar" data-ai-hint="person avatar" />
+                <AvatarFallback>{userAvatarFallback}</AvatarFallback>
+                </Avatar>
+                <h2 className="font-semibold">{user?.displayName || "Usuário"}</h2>
+                <p className="text-sm text-muted-foreground">Desenvolvedor Web</p>
+            </CardContent>
+            <CardFooter className="flex flex-col gap-2 p-4 border-t">
+                <div className="w-full flex justify-between text-sm">
+                    <span>Conexões</span>
+                    <span className="font-semibold text-primary">0</span>
+                </div>
+                <div className="w-full flex justify-between text-sm">
+                    <span>Visitas ao perfil</span>
+                    <span className="font-semibold text-primary">0</span>
+                </div>
+            </CardFooter>
+            </Card>
+        ): (
+            <Card>
+                <CardContent className="p-4 text-center">
+                    <Avatar className="h-20 w-20 mx-auto mb-4 bg-muted" />
+                    <div className="h-4 bg-muted rounded w-3/4 mx-auto mb-2"></div>
+                    <div className="h-3 bg-muted rounded w-1/2 mx-auto"></div>
+                </CardContent>
+            </Card>
+        )}
          <Card>
           <CardHeader>
             <CardTitle className="text-base">Recentes</CardTitle>
@@ -178,18 +145,19 @@ export default function FeedPage() {
               </Avatar>
               <button 
                 onClick={() => setIsModalOpen(true)}
-                className="w-full text-left bg-muted hover:bg-muted/80 text-muted-foreground rounded-full px-4 py-3 font-semibold transition-colors"
+                className="w-full text-left bg-muted hover:bg-muted/80 text-muted-foreground rounded-full px-4 py-3 font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                disabled={!user}
               >
                 Começar publicação
               </button>
             </div>
             <hr className="my-4" />
             <div className="flex justify-around">
-              <Button variant="ghost" className="flex-1" onClick={() => setIsModalOpen(true)}>
+              <Button variant="ghost" className="flex-1" onClick={() => setIsModalOpen(true)} disabled={!user}>
                   <ImageIcon className="mr-2 text-green-500" />
                   <span>Foto</span>
               </Button>
-              <Button variant="ghost" className="flex-1" onClick={() => setIsModalOpen(true)}>
+              <Button variant="ghost" className="flex-1" onClick={() => setIsModalOpen(true)} disabled={!user}>
                   <Video className="mr-2 text-blue-500" />
                   <span>Vídeo</span>
               </Button>
@@ -257,7 +225,7 @@ export default function FeedPage() {
 
 
         <div className="space-y-6">
-          {posts.map((post) => (
+          {posts.length > 0 ? posts.map((post) => (
             <Card key={post.id}>
               <CardHeader>
                 <div className="flex items-start justify-between gap-4">
@@ -338,7 +306,13 @@ export default function FeedPage() {
                   </Button>
               </CardFooter>
             </Card>
-          ))}
+          )) : (
+            <Card className="flex flex-col items-center justify-center py-12 text-center text-muted-foreground">
+                <Newspaper className="h-12 w-12 mb-4" />
+                <h3 className="text-lg font-semibold">O feed está vazio</h3>
+                <p>Crie uma nova publicação para iniciar a conversa.</p>
+            </Card>
+          )}
         </div>
       </main>
 
@@ -366,5 +340,3 @@ export default function FeedPage() {
     </div>
   );
 }
-
-    

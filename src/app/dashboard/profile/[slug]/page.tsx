@@ -2,13 +2,13 @@
 'use client';
 
 import { useState, useEffect, type ChangeEvent } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { getAuth, updateProfile } from 'firebase/auth';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from '@/components/ui/label';
-import { Edit, Plus, ThumbsUp, MessageSquare, Loader2, Camera } from "lucide-react";
+import { Edit, Plus, ThumbsUp, MessageSquare, Loader2, Camera, UserCircle } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import EditProfileModal from './edit-profile-modal';
@@ -23,43 +23,23 @@ type ProfileData = {
     connections: number;
     location: string;
     about: string;
-    recommendations: {
-        author: { name: string; title: string; avatarUrl: string; };
-        text: string;
-    }[];
-    skills: {
-        name: string;
-        endorsements: number;
-    }[];
+    recommendations: any[];
+    skills: any[];
 };
 
 const initialProfileData: Omit<ProfileData, 'name' | 'avatarUrl'> = {
-    title: "Especialista em Marketing Digital | Ajudando marcas a crescerem online",
+    title: "Seu título profissional",
     coverUrl: "https://placehold.co/800x200.png",
-    connections: 489,
-    location: "São Paulo, Brasil",
-    about: "Apaixonada por marketing digital, com mais de 8 anos de experiência em estratégias de SEO, mídias sociais e campanhas de performance. Meu objetivo é conectar marcas com seu público-alvo de forma autêntica e eficaz, gerando resultados mensuráveis. Atualmente, busco novos desafios e oportunidades de colaboração.",
-    recommendations: [
-        {
-            author: { name: "Ricardo Alves", title: "Desenvolvedor Full-Stack", avatarUrl: "https://placehold.co/100x100.png" },
-            text: "Fernanda é uma profissional de marketing excepcional. Sua visão estratégica e conhecimento técnico foram fundamentais para o sucesso do nosso último projeto. Ela é proativa, criativa e tem uma capacidade incrível de transformar ideias em resultados concretos."
-        },
-        {
-            author: { name: "Juliana Moreira", title: "Designer UI/UX", avatarUrl: "https://placehold.co/100x100.png" },
-            text: "Trabalhar com a Fernanda é uma experiência fantástica. Ela entende profundamente as necessidades do usuário e colabora de forma muito eficiente com a equipe de design. Suas campanhas são sempre bem pensadas e visualmente atraentes."
-        }
-    ],
-    skills: [
-        { name: "Marketing Digital", endorsements: 42 },
-        { name: "SEO", endorsements: 35 },
-        { name: "Gestão de Mídias Sociais", endorsements: 28 },
-        { name: "Google Analytics", endorsements: 22 },
-        { name: "Marketing de Conteúdo", endorsements: 19 },
-    ]
+    connections: 0,
+    location: "Sua localização",
+    about: "Escreva um pouco sobre você...",
+    recommendations: [],
+    skills: [],
 };
 
 export default function ProfilePage() {
   const params = useParams();
+  const router = useRouter();
   const { toast } = useToast();
   const { user, loading, setUser } = useUser();
   const [profileData, setProfileData] = useState<ProfileData | null>(null);
@@ -69,21 +49,26 @@ export default function ProfilePage() {
   const isCurrentUser = slug === 'usuario-atual';
 
   useEffect(() => {
-    if (user) {
-        setProfileData({
-            ...initialProfileData,
-            name: user.displayName || "Usuário",
-            avatarUrl: user.photoURL || "https://placehold.co/150x150.png",
-        });
-    } else if (!loading) {
-        // Mock data for a non-logged-in user viewing a profile
-        setProfileData({
-            ...initialProfileData,
-            name: "Fernanda Lima",
-            avatarUrl: "https://placehold.co/150x150.png",
-        });
+    if (loading) return;
+
+    if (isCurrentUser) {
+        if (user) {
+             setProfileData({
+                ...initialProfileData,
+                name: user.displayName || "Novo Usuário",
+                avatarUrl: user.photoURL || `https://placehold.co/150x150.png`,
+            });
+        } else {
+            // Not logged in, redirect from current user's page
+            router.push('/');
+        }
+    } else {
+        // Here you would fetch profile data for other users based on slug
+        // For now, it shows a placeholder or redirects
+        // This part is not implemented as we've cleared mock data
+        router.push('/dashboard/conexoes');
     }
-  }, [user, loading]);
+  }, [user, loading, isCurrentUser, slug, router]);
 
 
   const handleProfileUpdate = async (updatedData: { name: string; title: string; location: string; about: string; }) => {
@@ -92,21 +77,17 @@ export default function ProfilePage() {
 
     if (currentUser) {
         try {
-            // 1. Update Firebase Auth display name
             await updateProfile(currentUser, { displayName: updatedData.name });
-
-            // 2. Update the user context with the latest user object from auth
-            // This ensures the header and other parts of the app update correctly.
+            
             if (auth.currentUser) {
               setUser(auth.currentUser);
             }
             
-            // 3. Update local profileData state to reflect all changes immediately on the profile page
             setProfileData(prevData => {
               if (!prevData) return null;
               return {
                 ...prevData,
-                name: updatedData.name, // name is also here to ensure consistency
+                name: updatedData.name, 
                 ...updatedData,
               };
             });
@@ -149,9 +130,7 @@ export default function ProfilePage() {
       reader.onloadend = async () => {
         const dataUrl = reader.result as string;
         try {
-          // Update local component state for immediate feedback
           setProfileData({ ...profileData, avatarUrl: dataUrl });
-          // Update the user context so it reflects everywhere
           setUser({...user, photoURL: dataUrl});
           
           toast({
@@ -171,7 +150,6 @@ export default function ProfilePage() {
     }
   };
 
-
   if (loading || !profileData) {
     return (
         <div className="flex justify-center items-center h-screen">
@@ -182,7 +160,7 @@ export default function ProfilePage() {
 
   const profileName = isCurrentUser ? user?.displayName : profileData.name;
   const profileAvatar = isCurrentUser ? user?.photoURL || profileData.avatarUrl : profileData.avatarUrl;
-  const profileAvatarFallback = profileName ? profileName.substring(0, 2).toUpperCase() : "FL";
+  const profileAvatarFallback = profileName ? profileName.substring(0, 2).toUpperCase() : "US";
 
   return (
     <div className="space-y-6 py-6">
@@ -250,7 +228,7 @@ export default function ProfilePage() {
              {isCurrentUser && <Button variant="ghost" size="icon"><Plus /></Button>}
         </CardHeader>
         <CardContent className="space-y-4">
-            {profileData.skills.map(skill => (
+            {profileData.skills.length > 0 ? profileData.skills.map(skill => (
                 <div key={skill.name} className="flex items-center justify-between">
                     <div>
                         <p className="font-semibold">{skill.name}</p>
@@ -258,7 +236,9 @@ export default function ProfilePage() {
                     </div>
                    {!isCurrentUser && <Button variant="outline" size="sm"><ThumbsUp className="mr-2" /> Recomendar</Button>}
                 </div>
-            ))}
+            )) : (
+                 <p className="text-muted-foreground text-center py-4">Adicione suas competências para que outros possam te encontrar.</p>
+            )}
         </CardContent>
       </Card>
 
@@ -269,7 +249,7 @@ export default function ProfilePage() {
           {!isCurrentUser && <Button variant="outline"><Plus className="mr-2" /> Recomendar</Button>}
         </CardHeader>
         <CardContent className="space-y-6">
-          {profileData.recommendations.map((rec, index) => (
+          {profileData.recommendations.length > 0 ? profileData.recommendations.map((rec, index) => (
             <div key={index} className="flex gap-4">
               <Avatar>
                 <AvatarImage src={rec.author.avatarUrl} alt={rec.author.name} data-ai-hint="person avatar" />
@@ -281,7 +261,9 @@ export default function ProfilePage() {
                 <p className="text-muted-foreground">{rec.text}</p>
               </div>
             </div>
-          ))}
+          )) : (
+              <p className="text-muted-foreground text-center py-4">Você ainda não recebeu nenhuma recomendação.</p>
+          )}
         </CardContent>
       </Card>
       {isCurrentUser && profileData && (

@@ -6,56 +6,31 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Search, Send, Paperclip, Mic, Phone, Video, MoreVertical, Smile, Plus, Users } from 'lucide-react'
+import { Search, Send, Paperclip, Mic, Phone, Video, MoreVertical, Smile, Plus, Users, MessageSquare } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import Link from 'next/link'
 
-const initialConversations = [
-  {
-    id: 1,
-    name: 'Fernanda Lima',
-    avatarUrl: 'https://placehold.co/100x100.png',
-    fallback: 'FL',
-    lastMessage: 'Olá! Tudo bem?',
-    time: '10:30',
-    online: true,
-    messages: [
-        { id: 'm1', text: 'Oi, Fernanda! Tudo ótimo por aqui. E com você?', sender: 'me', time: '10:28' },
-        { id: 'm2', text: 'Olá! Tudo bem?', sender: 'other', time: '10:30' },
-    ],
-  },
-  {
-    id: 2,
-    name: 'Ricardo Alves',
-    avatarUrl: 'https://placehold.co/100x100.png',
-    fallback: 'RA',
-    lastMessage: 'Te enviei o documento.',
-    time: '09:15',
-    online: false,
-    messages: [
-        { id: 'm3', text: 'Te enviei o documento.', sender: 'other', time: '09:15' },
-    ],
-  },
-  {
-    id: 3,
-    name: 'Juliana Moreira',
-    avatarUrl: 'https://placehold.co/100x100.png',
-    fallback: 'JM',
-    lastMessage: 'Vamos marcar a reunião.',
-    time: 'Ontem',
-    online: true,
-    messages: [
-        { id: 'm4', text: 'Vamos marcar a reunião.', sender: 'other', time: 'Ontem' },
-    ],
-  },
-];
+const initialConversations: any[] = [];
 
-
-type Conversation = typeof initialConversations[0];
+type Conversation = {
+    id: number;
+    name: string;
+    avatarUrl: string;
+    fallback: string;
+    lastMessage: string;
+    time: string;
+    online: boolean;
+    messages: {
+        id: string;
+        text: string;
+        sender: 'me' | 'other';
+        time: string;
+    }[];
+}
 
 export default function ChatPage() {
-  const [conversations, setConversations] = useState(initialConversations);
-  const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(conversations[0]);
+  const [conversations, setConversations] = useState<Conversation[]>(initialConversations);
+  const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
   const [message, setMessage] = useState('');
 
   const handleSendMessage = (e: React.FormEvent) => {
@@ -64,7 +39,7 @@ export default function ChatPage() {
         const newMessage = {
             id: `m${Date.now()}`,
             text: message,
-            sender: 'me',
+            sender: 'me' as const,
             time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
         };
 
@@ -102,7 +77,7 @@ export default function ChatPage() {
           </div>
         </CardHeader>
         <CardContent className="p-0 flex-1 overflow-y-auto">
-          {conversations.map(convo => (
+          {conversations.length > 0 ? conversations.map(convo => (
             <div 
               key={convo.id} 
               className={cn(
@@ -126,7 +101,13 @@ export default function ChatPage() {
                 <p className="text-sm text-muted-foreground truncate">{convo.lastMessage}</p>
               </div>
             </div>
-          ))}
+          )) : (
+            <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground p-4">
+                <MessageSquare className="h-12 w-12 mb-4" />
+                <p className="font-semibold">Nenhuma conversa encontrada</p>
+                <p className="text-sm">Inicie uma nova conversa para vê-la aqui.</p>
+            </div>
+          )}
         </CardContent>
       </Card>
       
@@ -194,8 +175,10 @@ export default function ChatPage() {
           </>
         ) : (
           <div className="flex flex-1 items-center justify-center">
-            <div className="text-center">
-              <p className="text-muted-foreground">Selecione uma conversa para começar</p>
+            <div className="text-center text-muted-foreground">
+              <MessageSquare className="h-16 w-16 mx-auto mb-4" />
+              <p className="font-semibold">Selecione uma conversa</p>
+              <p>Escolha uma pessoa na lista para começar a conversar.</p>
             </div>
           </div>
         )}

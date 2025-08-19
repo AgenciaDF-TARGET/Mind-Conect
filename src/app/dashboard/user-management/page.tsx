@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Trash2, UserX } from 'lucide-react';
+import { MoreHorizontal, Trash2, UserX, Users } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useUser } from '@/contexts/user-context';
@@ -15,13 +15,7 @@ import { Loader2 } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
 
-const mockUsers = [
-  { id: '1', name: 'Fernanda Lima', email: 'fernanda.lima@example.com', status: 'Active', avatarUrl: 'https://placehold.co/100x100.png', fallback: 'FL' },
-  { id: '2', name: 'Ricardo Alves', email: 'ricardo.alves@example.com', status: 'Active', avatarUrl: 'https://placehold.co/100x100.png', fallback: 'RA' },
-  { id: '3', name: 'Juliana Moreira', email: 'juliana.moreira@example.com', status: 'Blocked', avatarUrl: 'https://placehold.co/100x100.png', fallback: 'JM' },
-  { id: '4', name: 'Usuário Atual', email: 'usuario.atual@example.com', status: 'Active', avatarUrl: 'https://placehold.co/100x100.png', fallback: 'UA' },
-  { id: '5', name: 'Pedro Santos', email: 'pedro.santos@example.com', status: 'Active', avatarUrl: 'https://placehold.co/100x100.png', fallback: 'PS' },
-];
+const mockUsers: any[] = [];
 
 const ADMIN_EMAIL = 'admin@conectamente.com';
 
@@ -36,6 +30,18 @@ export default function UserManagementPage() {
     if (!loading) {
       if (user?.email === ADMIN_EMAIL) {
         setIsAuthorized(true);
+        // In a real app, you would fetch users here.
+        // For now, if the admin is the only user, we show them in the list.
+        if (mockUsers.length === 0 && user.displayName) {
+             setUsers([{
+                id: user.uid,
+                name: user.displayName,
+                email: user.email,
+                status: 'Active',
+                avatarUrl: user.photoURL || 'https://placehold.co/100x100.png',
+                fallback: user.displayName.substring(0, 2)
+            }]);
+        }
       } else {
         router.replace('/dashboard/unauthorized');
       }
@@ -84,6 +90,7 @@ export default function UserManagementPage() {
           <CardDescription>Visualize, bloqueie e exclua usuários da plataforma.</CardDescription>
         </CardHeader>
         <CardContent>
+         {users.length > 0 ? (
           <Table>
             <TableHeader>
               <TableRow>
@@ -129,7 +136,7 @@ export default function UserManagementPage() {
                         </DropdownMenuItem>
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
-                             <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                             <DropdownMenuItem onSelect={(e) => e.preventDefault()} disabled={u.email === ADMIN_EMAIL}>
                                <Trash2 className="mr-2 h-4 w-4 text-destructive" />
                                <span className="text-destructive">Excluir</span>
                             </DropdownMenuItem>
@@ -156,6 +163,13 @@ export default function UserManagementPage() {
               ))}
             </TableBody>
           </Table>
+          ) : (
+            <div className="text-center py-10 text-muted-foreground">
+                <Users className="h-12 w-12 mx-auto mb-4" />
+                <p>Nenhum usuário encontrado.</p>
+                <p className="text-sm">Novos usuários aparecerão aqui quando se cadastrarem.</p>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

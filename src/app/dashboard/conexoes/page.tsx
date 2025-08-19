@@ -12,6 +12,7 @@ import Link from "next/link";
 import slugify from "slugify";
 import { suggestConnections } from "./actions";
 import type { SuggestConnectionsInput } from "@/ai/flows/suggest-connection";
+import { useUser } from "@/contexts/user-context";
 
 type SuggestedUser = {
   name: string;
@@ -21,49 +22,25 @@ type SuggestedUser = {
   reason: string;
 };
 
-const initialSuggestedUsers: SuggestedUser[] = [
-  {
-    name: "Fernanda Lima",
-    title: "Especialista em Marketing Digital",
-    avatarUrl: "https://placehold.co/100x100.png",
-    fallback: "FL",
-    reason: "Interesse em comum em Marketing",
-  },
-  {
-    name: "Ricardo Alves",
-    title: "Desenvolvedor Full-Stack | React & Node.js",
-    avatarUrl: "https://placehold.co/100x100.png",
-    fallback: "RA",
-    reason: "Complementa suas habilidades em desenvolvimento",
-  },
-  {
-    name: "Juliana Moreira",
-    title: "Designer UI/UX",
-    avatarUrl: "https://placehold.co/100x100.png",
-    fallback: "JM",
-    reason: "Atua na mesma área de Design",
-  },
-];
-
-const currentUserProfile = {
-    name: 'Usuário Atual',
-    title: 'Desenvolvedor Web',
-    skills: ['React', 'TypeScript', 'Next.js', 'Design Systems']
-};
-
 const generateSlug = (name: string) => {
     return slugify(name, { lower: true, strict: true });
 }
 
 export default function ConnectionsPage() {
-  const [suggestedUsers, setSuggestedUsers] = useState<SuggestedUser[]>(initialSuggestedUsers);
+  const [suggestedUsers, setSuggestedUsers] = useState<SuggestedUser[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const { user } = useUser();
 
   const handleAiSuggestions = async () => {
+    if (!user || !user.displayName) return;
     setIsLoading(true);
     try {
         const input: SuggestConnectionsInput = {
-            currentUser: currentUserProfile,
+            currentUser: {
+                name: user.displayName,
+                title: 'Desenvolvedor Web', // Placeholder, ideally from user profile
+                skills: ['React', 'TypeScript', 'Next.js', 'Design Systems'] // Placeholder
+            },
             existingConnections: suggestedUsers.map(u => u.name),
         };
         const result = await suggestConnections(input);
@@ -80,7 +57,6 @@ export default function ConnectionsPage() {
 
     } catch (error) {
         console.error("Failed to get AI suggestions:", error);
-        // Optionally, show an error toast to the user
     } finally {
         setIsLoading(false);
     }
@@ -92,7 +68,7 @@ export default function ConnectionsPage() {
         <CardHeader>
            <div className="flex justify-between items-center">
              <CardTitle className="text-2xl font-bold tracking-tight">Gerencie suas Conexões</CardTitle>
-             <Button onClick={handleAiSuggestions} disabled={isLoading}>
+             <Button onClick={handleAiSuggestions} disabled={isLoading || !user}>
                 {isLoading ? (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 ) : (
@@ -113,29 +89,33 @@ export default function ConnectionsPage() {
       <Tabs defaultValue="suggestions">
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="suggestions">Sugestões</TabsTrigger>
-          <TabsTrigger value="following">Seguindo (231)</TabsTrigger>
-          <TabsTrigger value="followers">Seguidores (489)</TabsTrigger>
+          <TabsTrigger value="following">Seguindo (0)</TabsTrigger>
+          <TabsTrigger value="followers">Seguidores (0)</TabsTrigger>
         </TabsList>
         <TabsContent value="suggestions">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {suggestedUsers.map((user) => (
-                    <Card key={user.name} className="flex flex-col items-center text-center p-6 shadow-lg hover:shadow-xl transition-shadow duration-300">
-                        <Link href={`/dashboard/profile/${generateSlug(user.name)}`} className="w-full">
-                            <Avatar className="h-24 w-24 mb-4 mx-auto">
-                                <AvatarImage src={user.avatarUrl} alt={user.name} data-ai-hint="person avatar" />
-                                <AvatarFallback>{user.fallback}</AvatarFallback>
-                            </Avatar>
-                            <h3 className="font-semibold text-lg">{user.name}</h3>
-                        </Link>
-                        <p className="text-sm text-muted-foreground mb-2">{user.title}</p>
-                        <p className="text-xs text-muted-foreground mb-4">{user.reason}</p>
-                        <Button className="w-full">
-                            <UserPlus className="mr-2 h-4 w-4" />
-                            Conectar
-                        </Button>
-                    </Card>
-                ))}
-            </div>
+            {suggestedUsers.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    {suggestedUsers.map((user) => (
+                        <Card key={user.name} className="flex flex-col items-center text-center p-6 shadow-lg hover:shadow-xl transition-shadow duration-300">
+                            <Link href={`/dashboard/profile/${generateSlug(user.name)}`} className="w-full">
+                                <Avatar className="h-24 w-24 mb-4 mx-auto">
+                                    <AvatarImage src={user.avatarUrl} alt={user.name} data-ai-hint="person avatar" />
+                                    <AvatarFallback>{user.fallback}</AvatarFallback>
+                                </Avatar>
+                                <h3 className="font-semibold text-lg">{user.name}</h3>
+                            </Link>
+                            <p className="text-sm text-muted-foreground mb-2">{user.title}</p>
+                            <p className="text-xs text-muted-foreground mb-4">{user.reason}</p>
+                            <Button className="w-full">
+                                <UserPlus className="mr-2 h-4 w-4" />
+                                Conectar
+                            </Button>
+                        </Card>
+                    ))}
+                </div>
+            ) : (
+                 <p className="text-center text-muted-foreground py-10">Use a IA para gerar novas sugestões de conexão ou aguarde por novas recomendações.</p>
+            )}
         </TabsContent>
         <TabsContent value="following">
            <p className="text-center text-muted-foreground py-10">Você ainda não está seguindo ninguém.</p>

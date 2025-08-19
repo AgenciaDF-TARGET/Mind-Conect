@@ -16,22 +16,13 @@ import {
 import type { ChartConfig } from "@/components/ui/chart"
 import { useUser } from '@/contexts/user-context';
 
-const revenueData = [
-  { month: "Jan", revenue: 2300 },
-  { month: "Fev", revenue: 2800 },
-  { month: "Mar", revenue: 3500 },
-  { month: "Abr", revenue: 4100 },
-  { month: "Mai", revenue: 3900 },
-  { month: "Jun", revenue: 5200 },
-];
-
-const usersData = [
-  { month: "Jan", users: 150 },
-  { month: "Fev", users: 180 },
-  { month: "Mar", users: 240 },
-  { month: "Abr", users: 310 },
-  { month: "Mai", users: 390 },
-  { month: "Jun", users: 450 },
+const emptyData = [
+  { month: "Jan", value: 0 },
+  { month: "Fev", value: 0 },
+  { month: "Mar", value: 0 },
+  { month: "Abr", value: 0 },
+  { month: "Mai", value: 0 },
+  { month: "Jun", value: 0 },
 ];
 
 const chartConfig: ChartConfig = {
@@ -43,20 +34,14 @@ const chartConfig: ChartConfig = {
     label: "Novos Usuários",
     color: "hsl(var(--chart-2))",
   },
+   value: { // for empty state
+    label: "Value",
+    color: "hsl(var(--muted))",
+  }
 }
 
-const recentTransactions = [
-  { id: 1, user: "Ricardo Alves", service: "Desenvolvimento de Website", amount: 2500, status: "Concluído" },
-  { id: 2, user: "Juliana Moreira", service: "Criação de Identidade Visual", amount: 1200, status: "Concluído" },
-  { id: 3, user: "Lucas Martins", service: "Gestão de Projetos Ágeis", amount: 450, status: "Em andamento" },
-  { id: 4, user: "Mariana Costa", service: "Análise de Dados e BI", amount: 1800, status: "Pendente" },
-]
-
-const popularServices = [
-    { name: "Consultoria de Marketing", orders: 15 },
-    { name: "Desenvolvimento de Website", orders: 12 },
-    { name: "Criação de Identidade Visual", orders: 9 },
-]
+const recentTransactions: any[] = []
+const popularServices: any[] = []
 
 const ADMIN_EMAIL = 'admin@conectamente.com';
 
@@ -69,8 +54,10 @@ export default function DashboardPage() {
     if (!loading) {
       if (user?.email === ADMIN_EMAIL) {
         setIsAuthorized(true);
+      } else if (user) {
+        router.replace('/dashboard/feed');
       } else {
-        router.replace('/dashboard/unauthorized');
+        router.replace('/');
       }
     }
   }, [user, loading, router]);
@@ -94,8 +81,8 @@ export default function DashboardPage() {
                 <DollarSign className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-                <div className="text-2xl font-bold">R$ 15.231,89</div>
-                <p className="text-xs text-muted-foreground">+20.1% em relação ao mês passado</p>
+                <div className="text-2xl font-bold">R$ 0,00</div>
+                <p className="text-xs text-muted-foreground">Nenhuma transação registrada</p>
             </CardContent>
         </Card>
         <Card>
@@ -104,8 +91,8 @@ export default function DashboardPage() {
                 <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-                <div className="text-2xl font-bold">+450</div>
-                <p className="text-xs text-muted-foreground">+180.1% em relação ao mês passado</p>
+                <div className="text-2xl font-bold">+0</div>
+                <p className="text-xs text-muted-foreground">Nenhum novo membro este mês</p>
             </CardContent>
         </Card>
         <Card>
@@ -114,8 +101,8 @@ export default function DashboardPage() {
                 <LinkIcon className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-                <div className="text-2xl font-bold">+1.234</div>
-                <p className="text-xs text-muted-foreground">+19% em relação ao mês passado</p>
+                <div className="text-2xl font-bold">+0</div>
+                <p className="text-xs text-muted-foreground">Nenhuma nova conexão</p>
             </CardContent>
         </Card>
         <Card>
@@ -124,8 +111,8 @@ export default function DashboardPage() {
                 <Calendar className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-                <div className="text-2xl font-bold">+12</div>
-                <p className="text-xs text-muted-foreground">+5 desde o último trimestre</p>
+                <div className="text-2xl font-bold">+0</div>
+                <p className="text-xs text-muted-foreground">Nenhum evento recente</p>
             </CardContent>
         </Card>
       </div>
@@ -137,12 +124,12 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent className="pl-2">
              <ChartContainer config={chartConfig} className="h-[300px] w-full">
-                <LineChart data={revenueData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
+                <LineChart data={emptyData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
                     <CartesianGrid vertical={false} />
                     <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
                     <YAxis tickLine={false} axisLine={false} tickMargin={8} tickFormatter={(value) => `R$${value/1000}k`} />
                     <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="line" />} />
-                    <Line dataKey="revenue" type="monotone" stroke="var(--color-revenue)" strokeWidth={2} dot={false} />
+                    <Line dataKey="value" type="monotone" stroke="var(--color-revenue)" strokeWidth={2} dot={false} />
                 </LineChart>
             </ChartContainer>
           </CardContent>
@@ -154,12 +141,12 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             <ChartContainer config={chartConfig} className="h-[300px] w-full">
-              <BarChart data={usersData}>
+              <BarChart data={emptyData}>
                  <CartesianGrid vertical={false} />
                  <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
                  <YAxis tickLine={false} axisLine={false} tickMargin={8} />
                  <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
-                 <Bar dataKey="users" fill="var(--color-users)" radius={4} />
+                 <Bar dataKey="value" fill="var(--color-users)" radius={4} />
               </BarChart>
             </ChartContainer>
           </CardContent>
@@ -173,30 +160,9 @@ export default function DashboardPage() {
                 <CardDescription>Pagamentos recentes do Marketplace.</CardDescription>
             </CardHeader>
             <CardContent>
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Usuário</TableHead>
-                            <TableHead>Serviço</TableHead>
-                            <TableHead className="text-right">Valor</TableHead>
-                            <TableHead>Status</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {recentTransactions.map(t => (
-                            <TableRow key={t.id}>
-                                <TableCell className="font-medium">{t.user}</TableCell>
-                                <TableCell>{t.service}</TableCell>
-                                <TableCell className="text-right">R$ {t.amount.toFixed(2)}</TableCell>
-                                <TableCell>
-                                    <Badge variant={
-                                        t.status === 'Concluído' ? 'default' : t.status === 'Em andamento' ? 'secondary' : 'destructive'
-                                    } className="capitalize">{t.status}</Badge>
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
+               <div className="text-center py-10 text-muted-foreground">
+                    <p>Nenhuma transação recente encontrada.</p>
+                </div>
             </CardContent>
         </Card>
          <Card>
@@ -205,14 +171,9 @@ export default function DashboardPage() {
                 <CardDescription>Serviços mais vendidos no marketplace.</CardDescription>
             </CardHeader>
             <CardContent>
-                <ul className="space-y-4">
-                    {popularServices.map(service => (
-                        <li key={service.name} className="flex justify-between items-center">
-                            <span>{service.name}</span>
-                            <span className="font-bold">{service.orders} vendas</span>
-                        </li>
-                    ))}
-                </ul>
+                <div className="text-center py-10 text-muted-foreground">
+                    <p>Nenhum serviço popular ainda.</p>
+                </div>
             </CardContent>
         </Card>
       </div>

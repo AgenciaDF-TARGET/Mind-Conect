@@ -7,57 +7,31 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/componen
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ArrowRight, Video, Plus, Share2 } from "lucide-react";
+import { ArrowRight, Video, Plus, Share2, CalendarPlus } from "lucide-react";
 import Link from "next/link";
 import slugify from 'slugify';
 import CreateEventModal from './create-event-modal';
 import Image from 'next/image';
 
-const initialEventsData = [
-  {
-    id: 1,
-    title: "Webinar: O Futuro da Tecnologia",
-    date: new Date(2025, 7, 9, 10, 30, 0),
-    location: "Online",
-    imageUrl: "https://placehold.co/600x400.png",
-    attendees: [
-      { name: "Ana", avatarUrl: "https://placehold.co/100x100.png" },
-      { name: "Carlos", avatarUrl: "https://placehold.co/100x100.png" },
-      { name: "Beatriz", avatarUrl: "https://placehold.co/100x100.png" },
-    ],
-    isLive: true,
-  },
-  {
-    id: 2,
-    title: "Networking para Empreendedores",
-    date: new Date(2025, 7, 15, 18, 0, 0),
-    location: "Online",
-    imageUrl: "https://placehold.co/600x400.png",
-    attendees: [],
-    isLive: false,
-  },
-  {
-    id: 3,
-    title: "Workshop de Design Thinking",
-    date: new Date(2025, 8, 2, 14, 0, 0),
-    location: "Online",
-    imageUrl: "https://placehold.co/600x400.png",
-    attendees: [
-       { name: "Daniel", avatarUrl: "https://placehold.co/100x100.png" },
-    ],
-    isLive: false,
-  },
-];
+const initialEventsData: any[] = [];
 
-type Event = typeof initialEventsData[0];
+type Event = {
+    id: number;
+    title: string;
+    date: Date;
+    location: string;
+    imageUrl: string;
+    attendees: { name: string; avatarUrl: string; }[];
+    isLive: boolean;
+};
 
 const generateSlug = (title: string) => {
   return slugify(title, { lower: true, strict: true });
 }
 
 export default function EventosPage() {
-  const [date, setDate] = useState<Date | undefined>(new Date(2025, 7, 9));
-  const [events, setEvents] = useState<Event[]>([]);
+  const [date, setDate] = useState<Date | undefined>(new Date());
+  const [events, setEvents] = useState<Event[]>(initialEventsData);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [hoveredEvent, setHoveredEvent] = useState<Event | null>(null);
   const [popoverPosition, setPopoverPosition] = useState({ top: 0, left: 0 });
@@ -125,7 +99,7 @@ export default function EventosPage() {
         </div>
 
         <div className="space-y-4">
-          {upcomingEvents.map((event) => (
+          {upcomingEvents.length > 0 ? upcomingEvents.map((event) => (
             <Card key={event.id}>
               <CardContent className="p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
@@ -162,7 +136,13 @@ export default function EventosPage() {
                 </div>
               </CardContent>
             </Card>
-          ))}
+          )) : (
+            <Card className="flex flex-col items-center justify-center py-12 text-center text-muted-foreground">
+                <CalendarPlus className="h-12 w-12 mb-4" />
+                <h3 className="text-lg font-semibold">Nenhum evento agendado</h3>
+                <p>Crie um novo evento para começar.</p>
+            </Card>
+          )}
         </div>
       </div>
       
@@ -191,8 +171,8 @@ export default function EventosPage() {
           </CardContent>
           <CardFooter className="p-4">
               <Button className="w-full" onClick={() => setIsModalOpen(true)}>
-                <Share2 className="mr-2" />
-                Criar e Compartilhar Evento
+                <Plus className="mr-2" />
+                Criar Novo Evento
              </Button>
           </CardFooter>
         </Card>
