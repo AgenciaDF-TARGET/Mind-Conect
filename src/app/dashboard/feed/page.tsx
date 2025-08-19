@@ -4,10 +4,13 @@
 import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { ThumbsUp, MessageCircle, Share2, Send, ImageIcon, VideoIcon } from "lucide-react";
+import { ThumbsUp, MessageCircle, Share2, ImageIcon, Users, Smile, MapPin, GitCommit, MoreHorizontal, X } from "lucide-react";
 import Image from "next/image";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 const initialPosts = [
   {
@@ -57,9 +60,11 @@ const initialPosts = [
 export default function FeedPage() {
   const [posts, setPosts] = useState(initialPosts);
   const [newPostContent, setNewPostContent] = useState("");
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
 
   const handlePost = () => {
-    if (newPostContent.trim() === "") return;
+    if (newPostContent.trim() === "" && !previewImage) return;
 
     const newPost = {
       id: Date.now(),
@@ -70,52 +75,126 @@ export default function FeedPage() {
       },
       time: "agora mesmo",
       content: newPostContent,
-      imageUrl: null,
-      imageHint: null,
+      imageUrl: previewImage,
+      imageHint: previewImage ? "user uploaded content" : null,
       likes: 0,
       comments: 0,
     };
 
     setPosts([newPost, ...posts]);
     setNewPostContent("");
+    setPreviewImage(null);
+    setIsModalOpen(false);
   };
+
+  const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPreviewImage(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const removePreviewImage = () => {
+    setPreviewImage(null);
+    const fileInput = document.getElementById('image-upload') as HTMLInputElement;
+    if(fileInput) fileInput.value = "";
+  }
 
   return (
     <div className="max-w-3xl mx-auto grid gap-8">
       <h1 className="text-3xl font-bold tracking-tight">Feed de Atividades</h1>
       
       <Card>
-        <CardHeader>
-          <div className="flex items-start gap-4">
+        <CardContent className="p-4">
+          <div className="flex items-center gap-4">
             <Avatar>
               <AvatarImage src="https://placehold.co/100x100.png" alt="Seu Avatar" data-ai-hint="person avatar" />
               <AvatarFallback>EU</AvatarFallback>
             </Avatar>
+            <button 
+              onClick={() => setIsModalOpen(true)}
+              className="w-full text-left bg-muted hover:bg-muted/80 text-muted-foreground rounded-full px-4 py-2 transition-colors"
+            >
+              No que você está pensando?
+            </button>
+          </div>
+          <hr className="my-4" />
+          <div className="flex justify-around">
+             <Button variant="ghost" className="flex-1" onClick={() => setIsModalOpen(true)}>
+                <ImageIcon className="mr-2 text-green-500" />
+                <span>Foto/Vídeo</span>
+             </Button>
+             <Button variant="ghost" className="flex-1" onClick={() => setIsModalOpen(true)}>
+                <Smile className="mr-2 text-yellow-500" />
+                <span>Sentimento/Atividade</span>
+             </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+        <DialogContent className="sm:max-w-[525px]">
+          <DialogHeader>
+            <DialogTitle className="text-center text-xl font-bold">Criar post</DialogTitle>
+            <DialogClose className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
+              <X className="h-5 w-5 bg-muted rounded-full p-1" />
+              <span className="sr-only">Fechar</span>
+            </DialogClose>
+          </DialogHeader>
+          <div className="p-4 space-y-4">
+            <div className="flex items-center gap-3">
+              <Avatar>
+                <AvatarImage src="https://placehold.co/100x100.png" alt="Seu Avatar" data-ai-hint="person avatar" />
+                <AvatarFallback>EU</AvatarFallback>
+              </Avatar>
+              <div>
+                <p className="font-semibold">Usuário</p>
+                {/* Could be a dropdown for audience */}
+              </div>
+            </div>
+            
             <Textarea 
-              placeholder="Compartilhe uma novidade, foto ou vídeo..." 
-              className="flex-1 min-h-[60px]" 
+              placeholder="No que você está pensando?" 
+              className="flex-1 min-h-[100px] border-none focus-visible:ring-0 text-base" 
               value={newPostContent}
               onChange={(e) => setNewPostContent(e.target.value)}
             />
-          </div>
-        </CardHeader>
-        <CardFooter className="flex justify-between items-center">
-          <div className="flex gap-2">
-            <Button variant="ghost" size="icon">
-              <ImageIcon className="h-5 w-5" />
-              <span className="sr-only">Adicionar Foto</span>
+
+            {previewImage && (
+              <div className="relative border rounded-lg p-2">
+                 <button onClick={removePreviewImage} className="absolute top-2 right-2 bg-gray-800/70 text-white rounded-full p-1 z-10">
+                    <X className="h-4 w-4" />
+                 </button>
+                 <Image src={previewImage} alt="Pré-visualização" width={500} height={300} className="rounded-md object-contain max-h-60 w-full" />
+              </div>
+            )}
+
+            <div className="flex justify-between items-center border rounded-md p-2">
+              <span>Adicionar ao post</span>
+              <div className="flex gap-2">
+                <Label htmlFor="image-upload" className="cursor-pointer">
+                  <ImageIcon className="h-6 w-6 text-green-500 hover:text-green-600" />
+                </Label>
+                <Input id="image-upload" type="file" accept="image/*,video/*" className="hidden" onChange={handleImageChange} />
+                <Users className="h-6 w-6 text-blue-500" />
+                <Smile className="h-6 w-6 text-yellow-500" />
+                <MapPin className="h-6 w-6 text-red-500" />
+                <GitCommit className="h-6 w-6 text-orange-500" />
+                <MoreHorizontal className="h-6 w-6 text-gray-500" />
+              </div>
+            </div>
+
+            <Button onClick={handlePost} size="lg" className="w-full font-bold" disabled={!newPostContent.trim() && !previewImage}>
+              Postar
             </Button>
-            <Button variant="ghost" size="icon">
-              <VideoIcon className="h-5 w-5" />
-              <span className="sr-only">Adicionar Vídeo</span>
-            </Button>
           </div>
-          <Button onClick={handlePost}>
-            <Send className="mr-2 h-4 w-4" />
-            Postar
-          </Button>
-        </CardFooter>
-      </Card>
+        </DialogContent>
+      </Dialog>
+
 
       <div className="space-y-6">
         {posts.map((post) => (
@@ -168,4 +247,5 @@ export default function FeedPage() {
       </div>
     </div>
   );
-}
+
+    
