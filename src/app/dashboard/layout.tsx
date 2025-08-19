@@ -19,6 +19,7 @@ import {
   User,
   Users,
   Shield,
+  ShieldCheck,
 } from 'lucide-react'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -122,12 +123,20 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                   </Link>
                 </DropdownMenuItem>
                 {isAdmin && (
-                  <DropdownMenuItem asChild>
-                    <Link href="/dashboard">
-                      <Shield className="mr-2 h-4 w-4" />
-                      <span>Painel do Admin</span>
-                    </Link>
-                  </DropdownMenuItem>
+                  <>
+                    <DropdownMenuItem asChild>
+                      <Link href="/dashboard">
+                        <Shield className="mr-2 h-4 w-4" />
+                        <span>Painel do Admin</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/dashboard/user-management">
+                        <ShieldCheck className="mr-2 h-4 w-4" />
+                        <span>Gerenciar Usuários</span>
+                      </Link>
+                    </DropdownMenuItem>
+                  </>
                 )}
                 <DropdownMenuItem>Configurações</DropdownMenuItem>
                 <DropdownMenuSeparator />
