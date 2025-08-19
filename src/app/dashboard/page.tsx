@@ -1,17 +1,20 @@
 
 'use client'
 
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { ArrowUp, DollarSign, Users, Link as LinkIcon, Calendar, Activity } from 'lucide-react'
+import { ArrowUp, DollarSign, Users, Link as LinkIcon, Calendar, Activity, Loader2 } from 'lucide-react'
 import {
   ChartTooltip,
   ChartTooltipContent,
   ChartContainer,
 } from "@/components/ui/chart"
 import type { ChartConfig } from "@/components/ui/chart"
+import { useUser } from '@/contexts/user-context';
 
 const revenueData = [
   { month: "Jan", revenue: 2300 },
@@ -55,7 +58,31 @@ const popularServices = [
     { name: "Criação de Identidade Visual", orders: 9 },
 ]
 
+const ADMIN_EMAIL = 'admin@conectamente.com';
+
 export default function DashboardPage() {
+  const { user, loading } = useUser();
+  const router = useRouter();
+  const [isAuthorized, setIsAuthorized] = useState(false);
+
+  useEffect(() => {
+    if (!loading) {
+      if (user?.email === ADMIN_EMAIL) {
+        setIsAuthorized(true);
+      } else {
+        router.replace('/dashboard/unauthorized');
+      }
+    }
+  }, [user, loading, router]);
+
+  if (loading || !isAuthorized) {
+    return (
+      <div className="flex justify-center items-center h-[calc(100vh-theme(spacing.24))]">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-6 py-6">
       <h1 className="text-3xl font-bold tracking-tight">Painel do Administrador</h1>

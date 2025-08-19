@@ -18,6 +18,7 @@ import {
   Trophy,
   User,
   Users,
+  Shield,
 } from 'lucide-react'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -36,6 +37,8 @@ import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton';
 import { UserProvider, useUser } from '@/contexts/user-context';
 
+const ADMIN_EMAIL = 'admin@conectamente.com';
+
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user, loading } = useUser();
@@ -52,6 +55,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   ]
 
   const userAvatarFallback = user?.displayName ? user.displayName.substring(0, 2).toUpperCase() : "US";
+  const isAdmin = user?.email === ADMIN_EMAIL;
   
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
@@ -117,6 +121,14 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                     <span>Perfil</span>
                   </Link>
                 </DropdownMenuItem>
+                {isAdmin && (
+                  <DropdownMenuItem asChild>
+                    <Link href="/dashboard">
+                      <Shield className="mr-2 h-4 w-4" />
+                      <span>Painel do Admin</span>
+                    </Link>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem>Configurações</DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>

@@ -21,6 +21,8 @@ const formSchema = z.object({
   password: z.string().min(6, { message: "A senha deve ter pelo menos 6 caracteres." }),
 });
 
+const ADMIN_EMAIL = 'admin@conectamente.com';
+
 export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
@@ -36,12 +38,16 @@ export default function LoginPage() {
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     try {
-      await signInWithEmailAndPassword(auth, values.email, values.password);
+      const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
       toast({
         title: "Sucesso!",
         description: "Login realizado com sucesso.",
       });
-      router.push('/dashboard/profile/usuario-atual');
+      if (userCredential.user.email === ADMIN_EMAIL) {
+        router.push('/dashboard');
+      } else {
+        router.push('/dashboard/feed');
+      }
     } catch (error: any) {
       console.error("Erro no login:", error);
       toast({
