@@ -3,7 +3,7 @@
 
 import { useState, useEffect, type ChangeEvent } from 'react';
 import { useParams } from 'next/navigation';
-import { updateProfile } from 'firebase/auth';
+import { getAuth, updateProfile } from 'firebase/auth';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -87,10 +87,16 @@ export default function ProfilePage() {
 
 
   const handleProfileUpdate = async (updatedData: { name: string; title: string; location: string; about: string; }) => {
-    if (user) {
+    const auth = getAuth();
+    const currentUser = auth.currentUser;
+
+    if (currentUser) {
         try {
-            await updateProfile(user, { displayName: updatedData.name });
-            setUser({ ...user, displayName: updatedData.name }); 
+            await updateProfile(currentUser, { displayName: updatedData.name });
+            // Manually create a new object for the user context to ensure re-renders
+            const updatedUser = { ...currentUser, displayName: updatedData.name } as any;
+            setUser(updatedUser); 
+
             setProfileData(prevData => prevData ? { ...prevData, ...updatedData } : null);
             toast({
                 title: "Sucesso!",
