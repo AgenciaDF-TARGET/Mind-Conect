@@ -133,29 +133,29 @@ export default function ProfilePage() {
   const handleAvatarImageChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file && user && profileData) {
-      // For simplicity, we'll read the file as a data URL and update the profile.
-      // In a real-world scenario, you would upload this to Firebase Storage and get a URL.
+      // In a real-world scenario, you would upload this to Firebase Storage.
+      // For now, we'll just show a preview.
       const reader = new FileReader();
       reader.onloadend = async () => {
         const dataUrl = reader.result as string;
         try {
            // Update local state for immediate feedback
           setProfileData({ ...profileData, avatarUrl: dataUrl });
-          // Update Firebase Auth profile
-          await updateProfile(user, { photoURL: dataUrl });
+          
+          // The line below is removed to prevent the "Photo URL too long" error.
+          // await updateProfile(user, { photoURL: dataUrl });
 
           toast({
             title: "Foto de perfil atualizada!",
-            description: "Sua nova foto de perfil foi salva.",
+            description: "Sua nova foto de perfil está visível (Apenas visualização).",
           });
         } catch (error) {
            console.error("Erro ao atualizar foto de perfil:", error);
            toast({
                 title: "Erro",
-                description: "Não foi possível salvar sua foto de perfil.",
+                description: "Não foi possível pré-visualizar sua foto de perfil.",
                 variant: "destructive",
             });
-            // Revert optimistic update on error if needed
         }
       };
       reader.readAsDataURL(file);
@@ -180,7 +180,7 @@ export default function ProfilePage() {
   }
 
   const profileName = isCurrentUser ? user?.displayName : profileData.name;
-  const profileAvatar = isCurrentUser ? user?.photoURL : profileData.avatarUrl;
+  const profileAvatar = isCurrentUser ? user?.photoURL || profileData.avatarUrl : profileData.avatarUrl;
   const profileAvatarFallback = profileName ? profileName.substring(0, 2).toUpperCase() : "FL";
 
   return (
