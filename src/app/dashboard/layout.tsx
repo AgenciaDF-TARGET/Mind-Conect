@@ -11,6 +11,7 @@ import {
   MessageSquare,
   Newspaper,
   Search,
+  Store,
   Trophy,
   User,
   Users,
@@ -40,6 +41,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     { href: '/dashboard/conexoes', icon: Users, label: 'Conexões' },
     { href: '/dashboard/chat', icon: MessageSquare, label: 'Chat' },
     { href: '/dashboard/eventos', icon: Calendar, label: 'Eventos' },
+    { href: '/dashboard/marketplace', icon: Store, label: 'Marketplace' },
     { href: '/dashboard/ranking', icon: Trophy, label: 'Ranking' },
     { href: '/dashboard/profile/usuario-atual', icon: User, label: 'Perfil' },
   ]
@@ -73,7 +75,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 )}
               >
                 <item.icon className="h-5 w-5" />
-                <span className="text-xs font-medium">{item.label}</span>
+                <span className="text-xs font-medium text-center">{item.label}</span>
               </Link>
             ))}
         </nav>
