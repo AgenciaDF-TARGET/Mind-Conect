@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { getAuth, signInWithEmailAndPassword } from 'firebase/auth';
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { app } from '@/lib/firebase'; // Ensure firebase is initialized
 
 import { Button } from '@/components/ui/button';
@@ -49,16 +49,40 @@ export default function LoginPage() {
         router.push('/dashboard/feed');
       }
     } catch (error: any) {
-      console.error("Erro no login:", error);
-      let description = "Ocorreu um erro desconhecido. Tente novamente.";
-      if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
-        description = "E-mail ou senha inválidos. A conta admin@conectamente.com precisa ser CADASTRADA antes do primeiro login.";
+      // If login fails because the user doesn't exist, and it's the admin account, create it.
+      if (
+        (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found') &&
+        values.email === ADMIN_EMAIL &&
+        values.password.length >= 6 // Firebase requires a minimum password length
+      ) {
+        try {
+          const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
+          await updateProfile(userCredential.user, { displayName: "Administrador" });
+          toast({
+            title: "Conta de Administrador Criada!",
+            description: "A conta de administrador foi criada e você foi logado com sucesso.",
+          });
+          router.push('/dashboard');
+        } catch (creationError: any) {
+          console.error("Erro ao criar conta de admin:", creationError);
+          toast({
+            title: "Erro na Criação da Conta",
+            description: "Não foi possível criar a conta de administrador. Verifique o console para mais detalhes.",
+            variant: "destructive",
+          });
+        }
+      } else {
+        console.error("Erro no login:", error);
+        let description = "Ocorreu um erro desconhecido. Tente novamente.";
+        if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
+          description = "E-mail ou senha inválidos. A conta de administrador requer uma senha com pelo menos 6 caracteres para ser criada automaticamente.";
+        }
+        toast({
+          title: "Erro no login",
+          description: description,
+          variant: "destructive",
+        });
       }
-      toast({
-        title: "Erro no login",
-        description: description,
-        variant: "destructive",
-      });
     }
   };
 
