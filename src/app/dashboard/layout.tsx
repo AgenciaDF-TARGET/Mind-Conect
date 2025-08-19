@@ -106,12 +106,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   <span>Perfil</span>
                 </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href="/dashboard/ranking">
-                  <Trophy className="mr-2 h-4 w-4" />
-                  <span>Ranking</span>
-                </Link>
-              </DropdownMenuItem>
               <DropdownMenuItem>Configurações</DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
