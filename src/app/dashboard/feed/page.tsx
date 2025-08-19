@@ -5,7 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { ThumbsUp, MessageCircle, Share2, Send } from "lucide-react";
+import { ThumbsUp, MessageCircle, Share2, Send, ImageIcon, VideoIcon } from "lucide-react";
 import Image from "next/image";
 
 const posts = [
@@ -60,17 +60,27 @@ export default function FeedPage() {
       
       <Card>
         <CardHeader>
-          <div className="flex items-center gap-4">
+          <div className="flex items-start gap-4">
             <Avatar>
               <AvatarImage src="https://placehold.co/100x100.png" alt="Seu Avatar" data-ai-hint="person avatar" />
               <AvatarFallback>EU</AvatarFallback>
             </Avatar>
-            <Textarea placeholder="Compartilhe uma novidade..." className="flex-1" />
+            <Textarea placeholder="Compartilhe uma novidade, foto ou vídeo..." className="flex-1 min-h-[60px]" />
           </div>
         </CardHeader>
-        <CardFooter className="flex justify-end">
+        <CardFooter className="flex justify-between items-center">
+          <div className="flex gap-2">
+            <Button variant="ghost" size="icon">
+              <ImageIcon className="h-5 w-5" />
+              <span className="sr-only">Adicionar Foto</span>
+            </Button>
+            <Button variant="ghost" size="icon">
+              <VideoIcon className="h-5 w-5" />
+              <span className="sr-only">Adicionar Vídeo</span>
+            </Button>
+          </div>
           <Button>
-            <Send className="mr-2" />
+            <Send className="mr-2 h-4 w-4" />
             Postar
           </Button>
         </CardFooter>
