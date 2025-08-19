@@ -92,12 +92,25 @@ export default function ProfilePage() {
 
     if (currentUser) {
         try {
+            // 1. Update Firebase Auth display name
             await updateProfile(currentUser, { displayName: updatedData.name });
-            // Manually create a new object for the user context to ensure re-renders
-            const updatedUser = { ...currentUser, displayName: updatedData.name } as any;
-            setUser(updatedUser); 
 
-            setProfileData(prevData => prevData ? { ...prevData, ...updatedData } : null);
+            // 2. Update the user context with the latest user object from auth
+            // This ensures the header and other parts of the app update correctly.
+            if (auth.currentUser) {
+              setUser(auth.currentUser);
+            }
+            
+            // 3. Update local profileData state to reflect all changes immediately on the profile page
+            setProfileData(prevData => {
+              if (!prevData) return null;
+              return {
+                ...prevData,
+                name: updatedData.name, // name is also here to ensure consistency
+                ...updatedData,
+              };
+            });
+
             toast({
                 title: "Sucesso!",
                 description: "Seu perfil foi atualizado.",
@@ -206,7 +219,7 @@ export default function ProfilePage() {
         <CardHeader className="pt-20">
           <div className="flex justify-between items-start">
             <div>
-              <CardTitle className="text-3xl">{profileName}</CardTitle>
+              <CardTitle className="text-3xl">{profileData.name}</CardTitle>
               <p className="text-muted-foreground">{profileData.title}</p>
               <p className="text-sm text-muted-foreground mt-1">{profileData.location} &middot; <Link href="/dashboard/conexoes" className="text-primary font-semibold hover:underline">{profileData.connections} conexões</Link></p>
             </div>
@@ -277,7 +290,7 @@ export default function ProfilePage() {
             onClose={() => setIsModalOpen(false)}
             onSave={handleProfileUpdate}
             profileData={{
-                name: profileName || '',
+                name: profileData.name || '',
                 title: profileData.title,
                 location: profileData.location,
                 about: profileData.about,
