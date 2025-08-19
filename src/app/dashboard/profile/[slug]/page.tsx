@@ -128,6 +128,21 @@ export default function ProfilePage() {
     }
   };
 
+  const handleAvatarImageChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file && profileData) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setProfileData({ ...profileData, avatarUrl: reader.result as string });
+        toast({
+          title: "Foto de perfil atualizada!",
+          description: "Sua nova foto de perfil foi carregada.",
+        });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
 
   if (loading) {
     return (
@@ -163,10 +178,22 @@ export default function ProfilePage() {
                 </Button>
               </>
             )}
-            <Avatar className="absolute -bottom-16 left-6 h-32 w-32 border-4 border-background">
-                <AvatarImage src={profileData.avatarUrl} alt={profileName || ""} data-ai-hint="person avatar" />
-                <AvatarFallback>{profileAvatarFallback}</AvatarFallback>
-            </Avatar>
+            <div className="absolute -bottom-16 left-6">
+              <Avatar className="h-32 w-32 border-4 border-background">
+                  <AvatarImage src={profileData.avatarUrl} alt={profileName || ""} data-ai-hint="person avatar" />
+                  <AvatarFallback>{profileAvatarFallback}</AvatarFallback>
+              </Avatar>
+               {isCurrentUser && (
+                 <>
+                  <input type="file" id="avatar-upload" className="hidden" accept="image/*" onChange={handleAvatarImageChange} />
+                  <Button asChild variant="outline" size="icon" className="absolute bottom-2 right-2 bg-black/50 hover:bg-black/70 border-white/50 text-white hover:text-white rounded-full h-8 w-8">
+                    <Label htmlFor="avatar-upload" className="cursor-pointer flex items-center justify-center w-full h-full">
+                      <Camera className="h-4 w-4" />
+                    </Label>
+                  </Button>
+                 </>
+               )}
+            </div>
         </div>
         <CardHeader className="pt-20">
           <div className="flex justify-between items-start">
