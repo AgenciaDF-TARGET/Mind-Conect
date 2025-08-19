@@ -10,7 +10,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Search, UserPlus, BrainCircuit, Loader2 } from "lucide-react";
 import Link from "next/link";
 import slugify from "slugify";
-import { suggestConnections, SuggestConnectionsInput } from "@/ai/flows/suggest-connection";
+import { suggestConnections } from "./actions";
+import type { SuggestConnectionsInput } from "@/ai/flows/suggest-connection";
 
 type SuggestedUser = {
   name: string;

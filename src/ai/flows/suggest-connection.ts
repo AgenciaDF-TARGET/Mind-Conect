@@ -1,10 +1,9 @@
-'use server';
 /**
  * @fileOverview An AI agent for suggesting professional connections.
  *
- * - suggestConnections - A function that handles the connection suggestion process.
- * - SuggestConnectionsInput - The input type for the suggestConnections function.
- * - SuggestConnectionsOutput - The return type for the suggestConnections function.
+ * - suggestConnectionsFlow - A Genkit flow that handles the connection suggestion process.
+ * - SuggestConnectionsInput - The input type for the suggestConnectionsFlow function.
+ * - SuggestConnectionsOutput - The return type for the suggestConnectionsFlow function.
  */
 
 import { ai } from '@/ai/genkit';
@@ -33,9 +32,6 @@ export const SuggestConnectionsOutputSchema = z.object({
 });
 export type SuggestConnectionsOutput = z.infer<typeof SuggestConnectionsOutputSchema>;
 
-export async function suggestConnections(input: SuggestConnectionsInput): Promise<SuggestConnectionsOutput> {
-  return suggestConnectionsFlow(input);
-}
 
 const prompt = ai.definePrompt({
   name: 'suggestConnectionsPrompt',
@@ -60,7 +56,7 @@ Existing Connections to Exclude:
 Generate your suggestions now.`,
 });
 
-const suggestConnectionsFlow = ai.defineFlow(
+export const suggestConnectionsFlow = ai.defineFlow(
   {
     name: 'suggestConnectionsFlow',
     inputSchema: SuggestConnectionsInputSchema,
