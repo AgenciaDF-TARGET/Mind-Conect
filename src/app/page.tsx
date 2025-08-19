@@ -50,9 +50,9 @@ export default function LoginPage() {
       }
     } catch (error: any) {
       console.error("Erro no login:", error);
-       let description = "Ocorreu um erro desconhecido. Tente novamente.";
+      let description = "Ocorreu um erro desconhecido. Tente novamente.";
       if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
-        description = "E-mail ou senha inválidos. Por favor, verifique e tente novamente.";
+        description = "E-mail ou senha inválidos. Verifique os dados ou cadastre-se se ainda não tiver uma conta.";
       }
       toast({
         title: "Erro no login",
