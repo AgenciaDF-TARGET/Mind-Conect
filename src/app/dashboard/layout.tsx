@@ -8,6 +8,7 @@ import {
   LogOut,
   Newspaper,
   Users,
+  MessageSquare,
 } from 'lucide-react'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -37,7 +38,7 @@ import { cn } from '@/lib/utils'
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   
-  const isActive = (path: string) => pathname === path
+  const isActive = (path: string) => pathname.startsWith(path)
 
   return (
     <SidebarProvider>
@@ -48,7 +49,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <SidebarContent>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={isActive('/dashboard')} tooltip="Painel">
+              <SidebarMenuButton asChild isActive={pathname === '/dashboard'} tooltip="Painel">
                 <Link href="/dashboard">
                   <Home />
                   <span>Painel</span>
@@ -68,6 +69,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <Link href="/dashboard/conexoes">
                   <Users />
                   <span>Conexões</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild isActive={isActive('/dashboard/chat')} tooltip="Chat">
+                <Link href="/dashboard/chat">
+                  <MessageSquare />
+                  <span>Chat</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
