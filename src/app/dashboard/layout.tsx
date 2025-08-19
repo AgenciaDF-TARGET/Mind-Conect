@@ -42,7 +42,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     { href: '/dashboard/chat', icon: MessageSquare, label: 'Chat' },
     { href: '/dashboard/eventos', icon: Calendar, label: 'Eventos' },
     { href: '/dashboard/marketplace', icon: Store, label: 'Marketplace' },
-    { href: '/dashboard/ranking', icon: Trophy, label: 'Ranking' },
     { href: '/dashboard/profile/usuario-atual', icon: User, label: 'Perfil' },
   ]
 
@@ -101,7 +100,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>Perfil</DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/dashboard/profile/usuario-atual">
+                  <User className="mr-2 h-4 w-4" />
+                  <span>Perfil</span>
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/dashboard/ranking">
+                  <Trophy className="mr-2 h-4 w-4" />
+                  <span>Ranking</span>
+                </Link>
+              </DropdownMenuItem>
               <DropdownMenuItem>Configurações</DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
