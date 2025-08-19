@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
-import { getAuth, onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
+import { getAuth, onAuthStateChanged, updateProfile, User as FirebaseUser } from 'firebase/auth';
 import { app } from '@/lib/firebase';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -12,8 +12,28 @@ import { Badge } from "@/components/ui/badge";
 import { Edit, Plus, ThumbsUp, MessageSquare, Loader2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import EditProfileModal from './edit-profile-modal';
+import { useToast } from '@/hooks/use-toast';
 
-const staticProfileData = {
+type ProfileData = {
+    name: string;
+    title: string;
+    avatarUrl: string;
+    coverUrl: string;
+    connections: number;
+    location: string;
+    about: string;
+    recommendations: {
+        author: { name: string; title: string; avatarUrl: string; };
+        text: string;
+    }[];
+    skills: {
+        name: string;
+        endorsements: number;
+    }[];
+};
+
+const initialProfileData: Omit<ProfileData, 'name'> = {
     title: "Especialista em Marketing Digital | Ajudando marcas a crescerem online",
     avatarUrl: "https://placehold.co/150x150.png",
     coverUrl: "https://placehold.co/800x200.png",
@@ -41,20 +61,58 @@ const staticProfileData = {
 
 export default function ProfilePage() {
   const params = useParams();
+  const { toast } = useToast();
   const [user, setUser] = useState<FirebaseUser | null>(null);
+  const [profileData, setProfileData] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const auth = getAuth(app);
   
+  const slug = typeof params.slug === 'string' ? params.slug : '';
+  const isCurrentUser = slug === 'usuario-atual';
+
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
+      if (currentUser) {
+          setProfileData({
+              ...initialProfileData,
+              name: currentUser.displayName || "Usuário"
+          });
+      } else {
+          setProfileData({
+              ...initialProfileData,
+              name: "Fernanda Lima"
+          });
+      }
       setLoading(false);
     });
     return () => unsubscribe();
   }, [auth]);
 
-  const slug = typeof params.slug === 'string' ? params.slug : '';
-  const isCurrentUser = slug === 'usuario-atual';
+
+  const handleProfileUpdate = async (updatedData: { name: string; title: string; location: string; about: string; }) => {
+    if (user) {
+        try {
+            await updateProfile(user, { displayName: updatedData.name });
+            setUser({ ...user, displayName: updatedData.name }); // Optimistic update for local state
+            setProfileData(prevData => prevData ? { ...prevData, ...updatedData } : null);
+            toast({
+                title: "Sucesso!",
+                description: "Seu perfil foi atualizado.",
+            });
+            setIsModalOpen(false);
+        } catch (error) {
+            console.error("Erro ao atualizar perfil:", error);
+            toast({
+                title: "Erro",
+                description: "Não foi possível atualizar seu perfil.",
+                variant: "destructive",
+            });
+        }
+    }
+  };
+
 
   if (loading) {
     return (
@@ -64,16 +122,24 @@ export default function ProfilePage() {
     );
   }
 
-  const profileName = isCurrentUser ? user?.displayName : "Fernanda Lima";
-  const profileAvatarFallback = profileName ? profileName.substring(0, 2) : "FL";
+  if (!profileData) {
+      return (
+        <div className="flex justify-center items-center h-screen">
+           <p>Não foi possível carregar o perfil.</p>
+        </div>
+      );
+  }
+
+  const profileName = isCurrentUser ? user?.displayName : profileData.name;
+  const profileAvatarFallback = profileName ? profileName.substring(0, 2).toUpperCase() : "FL";
 
   return (
     <div className="space-y-6 py-6">
       <Card className="overflow-hidden">
         <div className="relative">
-            <Image src={staticProfileData.coverUrl} alt="Foto de capa" width={800} height={200} className="w-full h-32 md:h-48 object-cover" data-ai-hint="abstract background" />
+            <Image src={profileData.coverUrl} alt="Foto de capa" width={800} height={200} className="w-full h-32 md:h-48 object-cover" data-ai-hint="abstract background" />
             <Avatar className="absolute -bottom-16 left-6 h-32 w-32 border-4 border-background">
-                <AvatarImage src={staticProfileData.avatarUrl} alt={profileName || ""} data-ai-hint="person avatar" />
+                <AvatarImage src={profileData.avatarUrl} alt={profileName || ""} data-ai-hint="person avatar" />
                 <AvatarFallback>{profileAvatarFallback}</AvatarFallback>
             </Avatar>
         </div>
@@ -81,11 +147,11 @@ export default function ProfilePage() {
           <div className="flex justify-between items-start">
             <div>
               <CardTitle className="text-3xl">{profileName}</CardTitle>
-              <p className="text-muted-foreground">{staticProfileData.title}</p>
-              <p className="text-sm text-muted-foreground mt-1">{staticProfileData.location} &middot; <Link href="/dashboard/conexoes" className="text-primary font-semibold hover:underline">{staticProfileData.connections} conexões</Link></p>
+              <p className="text-muted-foreground">{profileData.title}</p>
+              <p className="text-sm text-muted-foreground mt-1">{profileData.location} &middot; <Link href="/dashboard/conexoes" className="text-primary font-semibold hover:underline">{profileData.connections} conexões</Link></p>
             </div>
             {isCurrentUser ? (
-                 <Button variant="outline"><Edit className="mr-2" /> Editar Perfil</Button>
+                 <Button variant="outline" onClick={() => setIsModalOpen(true)}><Edit className="mr-2" /> Editar Perfil</Button>
             ) : (
                 <div className="flex gap-2">
                     <Button><MessageSquare className="mr-2" /> Mensagem</Button>
@@ -101,7 +167,7 @@ export default function ProfilePage() {
             <CardTitle>Sobre</CardTitle>
         </CardHeader>
         <CardContent>
-            <p className="text-muted-foreground whitespace-pre-line">{staticProfileData.about}</p>
+            <p className="text-muted-foreground whitespace-pre-line">{profileData.about}</p>
         </CardContent>
       </Card>
 
@@ -111,7 +177,7 @@ export default function ProfilePage() {
              {isCurrentUser && <Button variant="ghost" size="icon"><Plus /></Button>}
         </CardHeader>
         <CardContent className="space-y-4">
-            {staticProfileData.skills.map(skill => (
+            {profileData.skills.map(skill => (
                 <div key={skill.name} className="flex items-center justify-between">
                     <div>
                         <p className="font-semibold">{skill.name}</p>
@@ -126,11 +192,11 @@ export default function ProfilePage() {
 
       <Card>
         <CardHeader className="flex flex-row justify-between items-center">
-          <CardTitle>Recomendações Recebidas ({staticProfileData.recommendations.length})</CardTitle>
+          <CardTitle>Recomendações Recebidas ({profileData.recommendations.length})</CardTitle>
           {!isCurrentUser && <Button variant="outline"><Plus className="mr-2" /> Recomendar</Button>}
         </CardHeader>
         <CardContent className="space-y-6">
-          {staticProfileData.recommendations.map((rec, index) => (
+          {profileData.recommendations.map((rec, index) => (
             <div key={index} className="flex gap-4">
               <Avatar>
                 <AvatarImage src={rec.author.avatarUrl} alt={rec.author.name} data-ai-hint="person avatar" />
@@ -145,6 +211,19 @@ export default function ProfilePage() {
           ))}
         </CardContent>
       </Card>
+      {isCurrentUser && profileData && (
+          <EditProfileModal
+            isOpen={isModalOpen}
+            onClose={() => setIsModalOpen(false)}
+            onSave={handleProfileUpdate}
+            profileData={{
+                name: profileName || '',
+                title: profileData.title,
+                location: profileData.location,
+                about: profileData.about,
+            }}
+          />
+      )}
     </div>
   );
 }
