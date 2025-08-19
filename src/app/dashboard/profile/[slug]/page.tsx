@@ -33,9 +33,8 @@ type ProfileData = {
     }[];
 };
 
-const initialProfileData: Omit<ProfileData, 'name'> = {
+const initialProfileData: Omit<ProfileData, 'name' | 'avatarUrl'> = {
     title: "Especialista em Marketing Digital | Ajudando marcas a crescerem online",
-    avatarUrl: "https://placehold.co/150x150.png",
     coverUrl: "https://placehold.co/800x200.png",
     connections: 489,
     location: "São Paulo, Brasil",
@@ -77,12 +76,15 @@ export default function ProfilePage() {
       if (currentUser) {
           setProfileData({
               ...initialProfileData,
-              name: currentUser.displayName || "Usuário"
+              name: currentUser.displayName || "Usuário",
+              avatarUrl: currentUser.photoURL || "https://placehold.co/150x150.png",
           });
       } else {
+          // Mock data for a non-logged-in user viewing a profile
           setProfileData({
               ...initialProfileData,
-              name: "Fernanda Lima"
+              name: "Fernanda Lima",
+              avatarUrl: "https://placehold.co/150x150.png",
           });
       }
       setLoading(false);
@@ -121,23 +123,40 @@ export default function ProfilePage() {
         setProfileData({ ...profileData, coverUrl: reader.result as string });
         toast({
           title: "Capa atualizada!",
-          description: "Sua nova foto de capa foi carregada.",
+          description: "Sua nova foto de capa foi carregada. (Apenas visualização)",
         });
       };
       reader.readAsDataURL(file);
     }
   };
 
-  const handleAvatarImageChange = (event: ChangeEvent<HTMLInputElement>) => {
+  const handleAvatarImageChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file && profileData) {
+    if (file && user && profileData) {
+      // For simplicity, we'll read the file as a data URL and update the profile.
+      // In a real-world scenario, you would upload this to Firebase Storage and get a URL.
       const reader = new FileReader();
-      reader.onloadend = () => {
-        setProfileData({ ...profileData, avatarUrl: reader.result as string });
-        toast({
-          title: "Foto de perfil atualizada!",
-          description: "Sua nova foto de perfil foi carregada.",
-        });
+      reader.onloadend = async () => {
+        const dataUrl = reader.result as string;
+        try {
+           // Update local state for immediate feedback
+          setProfileData({ ...profileData, avatarUrl: dataUrl });
+          // Update Firebase Auth profile
+          await updateProfile(user, { photoURL: dataUrl });
+
+          toast({
+            title: "Foto de perfil atualizada!",
+            description: "Sua nova foto de perfil foi salva.",
+          });
+        } catch (error) {
+           console.error("Erro ao atualizar foto de perfil:", error);
+           toast({
+                title: "Erro",
+                description: "Não foi possível salvar sua foto de perfil.",
+                variant: "destructive",
+            });
+            // Revert optimistic update on error if needed
+        }
       };
       reader.readAsDataURL(file);
     }
@@ -161,6 +180,7 @@ export default function ProfilePage() {
   }
 
   const profileName = isCurrentUser ? user?.displayName : profileData.name;
+  const profileAvatar = isCurrentUser ? user?.photoURL : profileData.avatarUrl;
   const profileAvatarFallback = profileName ? profileName.substring(0, 2).toUpperCase() : "FL";
 
   return (
@@ -180,7 +200,7 @@ export default function ProfilePage() {
             )}
             <div className="absolute -bottom-16 left-6">
               <Avatar className="h-32 w-32 border-4 border-background">
-                  <AvatarImage src={profileData.avatarUrl} alt={profileName || ""} data-ai-hint="person avatar" />
+                  <AvatarImage src={profileAvatar || "https://placehold.co/150x150.png"} alt={profileName || ""} data-ai-hint="person avatar" />
                   <AvatarFallback>{profileAvatarFallback}</AvatarFallback>
               </Avatar>
                {isCurrentUser && (
