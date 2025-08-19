@@ -6,12 +6,15 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
-import { ThumbsUp, MessageCircle, Share2, ImageIcon, Users, Smile, MapPin, GitCommit, MoreHorizontal, X, Video, Loader2 } from "lucide-react";
+import { ThumbsUp, MessageCircle, Share2, ImageIcon, Users, Smile, MapPin, GitCommit, MoreHorizontal, X, Video, Loader2, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useUser } from "@/contexts/user-context";
+import { useToast } from "@/hooks/use-toast";
 
 const initialPosts = [
   {
@@ -58,12 +61,17 @@ const initialPosts = [
   },
 ];
 
+const ADMIN_EMAIL = 'admin@conectamente.com';
+
 export default function FeedPage() {
   const [posts, setPosts] = useState(initialPosts);
   const [newPostContent, setNewPostContent] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const { user, loading } = useUser();
+  const { toast } = useToast();
+
+  const isAdmin = user?.email === ADMIN_EMAIL;
 
   const handlePost = () => {
     if ((newPostContent.trim() === "" && !previewImage) || !user) return;
@@ -105,6 +113,14 @@ export default function FeedPage() {
     const fileInput = document.getElementById('image-upload') as HTMLInputElement;
     if(fileInput) fileInput.value = "";
   }
+
+  const handleDeletePost = (postId: number) => {
+    setPosts(posts.filter(post => post.id !== postId));
+    toast({
+        title: "Postagem Excluída",
+        description: "A postagem foi removida do feed.",
+    });
+  };
 
   const userAvatarFallback = user?.displayName ? user.displayName.substring(0, 2).toUpperCase() : "UA";
 
@@ -244,15 +260,50 @@ export default function FeedPage() {
           {posts.map((post) => (
             <Card key={post.id}>
               <CardHeader>
-                <div className="flex items-center gap-4">
-                  <Avatar>
-                    <AvatarImage src={post.author.avatarUrl} alt={post.author.name} data-ai-hint="person avatar" />
-                    <AvatarFallback>{post.author.fallback}</AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <p className="font-semibold">{post.author.name}</p>
-                    <p className="text-xs text-muted-foreground">{post.time}</p>
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-center gap-4">
+                    <Avatar>
+                      <AvatarImage src={post.author.avatarUrl} alt={post.author.name} data-ai-hint="person avatar" />
+                      <AvatarFallback>{post.author.fallback}</AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <p className="font-semibold">{post.author.name}</p>
+                      <p className="text-xs text-muted-foreground">{post.time}</p>
+                    </div>
                   </div>
+                   {isAdmin && (
+                    <AlertDialog>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-8 w-8">
+                                    <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <AlertDialogTrigger asChild>
+                                    <DropdownMenuItem className="text-destructive">
+                                        <Trash2 className="mr-2 h-4 w-4" />
+                                        Excluir Post
+                                    </DropdownMenuItem>
+                                </AlertDialogTrigger>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                         <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Esta ação não pode ser desfeita. A postagem de <strong>{post.author.name}</strong> será excluída permanentemente.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => handleDeletePost(post.id)} className="bg-destructive hover:bg-destructive/90">
+                                Sim, excluir postagem
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                    </AlertDialog>
+                   )}
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -315,3 +366,5 @@ export default function FeedPage() {
     </div>
   );
 }
+
+    
