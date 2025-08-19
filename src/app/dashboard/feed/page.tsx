@@ -1,34 +1,130 @@
-import Link from 'next/link'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 
-export default function LoginPage() {
+'use client'
+
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+import { ThumbsUp, MessageCircle, Share2, Send } from "lucide-react";
+import Image from "next/image";
+
+const posts = [
+  {
+    id: 1,
+    author: {
+      name: "Ana Silva",
+      avatarUrl: "https://placehold.co/100x100.png",
+      fallback: "AS",
+    },
+    time: "2 horas atrás",
+    content: "Acabei de participar de um webinar incrível sobre o futuro da inteligência artificial. Tantas novas ideias e oportunidades surgindo! Alguém mais assistiu?",
+    imageUrl: "https://placehold.co/600x400.png",
+    imageHint: "technology webinar",
+    likes: 120,
+    comments: 15,
+  },
+  {
+    id: 2,
+    author: {
+      name: "Carlos Mendes",
+      avatarUrl: "https://placehold.co/100x100.png",
+      fallback: "CM",
+    },
+    time: "5 horas atrás",
+    content: "Estamos contratando! Procurando por um desenvolvedor front-end talentoso para se juntar à nossa equipe. Se você é apaixonado por React e design, entre em contato! #vaga #frontend #react",
+    imageUrl: null,
+    imageHint: null,
+    likes: 89,
+    comments: 22,
+  },
+  {
+    id: 3,
+    author: {
+      name: "Beatriz Costa",
+      avatarUrl: "https://placehold.co/100x100.png",
+      fallback: "BC",
+    },
+    time: "1 dia atrás",
+    content: "Que evento de networking fantástico na semana passada! Conheci tantas pessoas inspiradoras e fiz conexões valiosas. Mal posso esperar pelo próximo.",
+    imageUrl: "https://placehold.co/600x400.png",
+    imageHint: "business networking",
+    likes: 234,
+    comments: 41,
+  },
+];
+
+export default function FeedPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-100 dark:bg-gray-900 p-4">
-      <div className="absolute inset-0 -z-10 h-full w-full bg-background bg-[linear-gradient(to_right,#f0f0f0_1px,transparent_1px),linear-gradient(to_bottom,#f0f0f0_1px,transparent_1px)] bg-[size:6rem_4rem] dark:bg-[linear-gradient(to_right,#1e1e1e_1px,transparent_1px),linear-gradient(to_bottom,#1e1e1e_1px,transparent_1px)]"></div>
-      <Card className="w-full max-w-md shadow-2xl">
-        <CardHeader className="space-y-1 text-center">
-          <CardTitle className="text-2xl font-bold">Bem-vindo</CardTitle>
-          <CardDescription>Insira suas credenciais para acessar o painel</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">E-mail</Label>
-              <Input id="email" type="email" placeholder="nome@exemplo.com" required />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Senha</Label>
-              <Input id="password" type="password" required />
-            </div>
-            <Button type="submit" className="w-full" asChild>
-                <Link href="/dashboard">Entrar</Link>
-            </Button>
+    <div className="max-w-3xl mx-auto grid gap-8">
+      <h1 className="text-3xl font-bold tracking-tight">Feed de Atividades</h1>
+      
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-4">
+            <Avatar>
+              <AvatarImage src="https://placehold.co/100x100.png" alt="Seu Avatar" data-ai-hint="person avatar" />
+              <AvatarFallback>EU</AvatarFallback>
+            </Avatar>
+            <Textarea placeholder="Compartilhe uma novidade..." className="flex-1" />
           </div>
-        </CardContent>
+        </CardHeader>
+        <CardFooter className="flex justify-end">
+          <Button>
+            <Send className="mr-2" />
+            Postar
+          </Button>
+        </CardFooter>
       </Card>
+
+      <div className="space-y-6">
+        {posts.map((post) => (
+          <Card key={post.id}>
+            <CardHeader>
+              <div className="flex items-center gap-4">
+                <Avatar>
+                  <AvatarImage src={post.author.avatarUrl} alt={post.author.name} data-ai-hint="person avatar" />
+                  <AvatarFallback>{post.author.fallback}</AvatarFallback>
+                </Avatar>
+                <div>
+                  <p className="font-semibold">{post.author.name}</p>
+                  <p className="text-xs text-muted-foreground">{post.time}</p>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <p>{post.content}</p>
+              {post.imageUrl && (
+                <div className="rounded-lg overflow-hidden border">
+                  <Image
+                    src={post.imageUrl}
+                    alt="Conteúdo da postagem"
+                    width={600}
+                    height={400}
+                    className="w-full h-auto object-cover"
+                    data-ai-hint={post.imageHint || ''}
+                  />
+                </div>
+              )}
+            </CardContent>
+            <CardFooter className="flex justify-between items-center border-t pt-4">
+                <div className="flex gap-4">
+                    <Button variant="ghost" size="sm" className="flex items-center gap-2">
+                        <ThumbsUp />
+                        <span>{post.likes} Curtir</span>
+                    </Button>
+                    <Button variant="ghost" size="sm" className="flex items-center gap-2">
+                        <MessageCircle />
+                        <span>{post.comments} Comentar</span>
+                    </Button>
+                </div>
+                <Button variant="ghost" size="sm" className="flex items-center gap-2">
+                    <Share2 />
+                    <span>Compartilhar</span>
+                </Button>
+            </CardFooter>
+          </Card>
+        ))}
+      </div>
     </div>
-  )
+  );
 }

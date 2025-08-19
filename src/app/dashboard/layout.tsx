@@ -6,6 +6,7 @@ import {
   ChevronDown,
   Home,
   LogOut,
+  Newspaper,
 } from 'lucide-react'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -50,6 +51,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <Link href="/dashboard">
                   <Home />
                   <span>Painel</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild isActive={isActive('/dashboard/feed')} tooltip="Feed">
+                <Link href="/dashboard/feed">
+                  <Newspaper />
+                  <span>Feed</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
