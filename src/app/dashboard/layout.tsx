@@ -1,6 +1,9 @@
 
 'use client'
 
+import { useState, useEffect } from 'react';
+import { getAuth, onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
+import { app } from '@/lib/firebase';
 import Link from 'next/link'
 import {
   Bell,
@@ -30,9 +33,21 @@ import {
 import { Input } from '@/components/ui/input'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname()
+  const pathname = usePathname();
+  const [user, setUser] = useState<FirebaseUser | null>(null);
+  const [loading, setLoading] = useState(true);
+  const auth = getAuth(app);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      setLoading(false);
+    });
+    return () => unsubscribe();
+  }, [auth]);
   
   const isActive = (path: string) => pathname === path || (path !== '/dashboard' && pathname.startsWith(path));
 
@@ -44,6 +59,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     { href: '/dashboard/marketplace', icon: Store, label: 'Marketplace' },
     { href: '/dashboard/profile/usuario-atual', icon: User, label: 'Perfil' },
   ]
+
+  const userAvatarFallback = user?.displayName ? user.displayName.substring(0, 2).toUpperCase() : "US";
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
@@ -84,38 +101,42 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <Bell className="h-5 w-5" />
             <span className="sr-only">Notificações</span>
           </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="relative h-9 w-auto gap-2 px-2 rounded-full">
-                <Avatar className="h-8 w-8">
-                  <AvatarImage src="https://placehold.co/100x100.png" alt="@usuario" data-ai-hint="person avatar" />
-                  <AvatarFallback>US</AvatarFallback>
-                </Avatar>
-                <div className="hidden md:flex flex-col items-center">
-                  <span className='text-sm font-medium'>Eu</span>
-                   <ChevronDown className="h-4 w-4" />
-                </div>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link href="/dashboard/profile/usuario-atual">
-                  <User className="mr-2 h-4 w-4" />
-                  <span>Perfil</span>
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem>Configurações</DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link href="/">
-                  <LogOut className="mr-2 h-4 w-4" />
-                  <span>Sair</span>
-                </Link>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {loading ? (
+             <Skeleton className="h-9 w-24 rounded-full" />
+          ) : (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="relative h-9 w-auto gap-2 px-2 rounded-full">
+                  <Avatar className="h-8 w-8">
+                    <AvatarImage src={user?.photoURL || "https://placehold.co/100x100.png"} alt="@usuario" data-ai-hint="person avatar" />
+                    <AvatarFallback>{userAvatarFallback}</AvatarFallback>
+                  </Avatar>
+                  <div className="hidden md:flex flex-col items-center">
+                    <span className='text-sm font-medium'>Eu</span>
+                    <ChevronDown className="h-4 w-4" />
+                  </div>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel>{user?.displayName || 'Minha Conta'}</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link href="/dashboard/profile/usuario-atual">
+                    <User className="mr-2 h-4 w-4" />
+                    <span>Perfil</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem>Configurações</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link href="/">
+                    <LogOut className="mr-2 h-4 w-4" />
+                    <span>Sair</span>
+                  </Link>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
       </header>
       <main className="flex-1 p-4 sm:px-6 sm:py-0 md:gap-8">
