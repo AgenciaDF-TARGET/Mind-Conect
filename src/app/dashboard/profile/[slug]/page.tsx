@@ -1,15 +1,15 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type ChangeEvent } from 'react';
 import { useParams } from 'next/navigation';
 import { getAuth, onAuthStateChanged, updateProfile, User as FirebaseUser } from 'firebase/auth';
 import { app } from '@/lib/firebase';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Edit, Plus, ThumbsUp, MessageSquare, Loader2 } from "lucide-react";
+import { Label } from '@/components/ui/label';
+import { Edit, Plus, ThumbsUp, MessageSquare, Loader2, Camera } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import EditProfileModal from './edit-profile-modal';
@@ -113,6 +113,21 @@ export default function ProfilePage() {
     }
   };
 
+  const handleCoverImageChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file && profileData) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setProfileData({ ...profileData, coverUrl: reader.result as string });
+        toast({
+          title: "Capa atualizada!",
+          description: "Sua nova foto de capa foi carregada.",
+        });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
 
   if (loading) {
     return (
@@ -138,6 +153,16 @@ export default function ProfilePage() {
       <Card className="overflow-hidden">
         <div className="relative">
             <Image src={profileData.coverUrl} alt="Foto de capa" width={800} height={200} className="w-full h-32 md:h-48 object-cover" data-ai-hint="abstract background" />
+             {isCurrentUser && (
+              <>
+                <input type="file" id="cover-upload" className="hidden" accept="image/*" onChange={handleCoverImageChange} />
+                <Button asChild variant="outline" size="icon" className="absolute top-4 right-4 bg-black/50 hover:bg-black/70 border-white/50 text-white hover:text-white rounded-full">
+                  <Label htmlFor="cover-upload" className="cursor-pointer flex items-center justify-center w-full h-full">
+                    <Camera className="h-5 w-5" />
+                  </Label>
+                </Button>
+              </>
+            )}
             <Avatar className="absolute -bottom-16 left-6 h-32 w-32 border-4 border-background">
                 <AvatarImage src={profileData.avatarUrl} alt={profileName || ""} data-ai-hint="person avatar" />
                 <AvatarFallback>{profileAvatarFallback}</AvatarFallback>
