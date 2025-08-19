@@ -3,6 +3,7 @@
 
 import Link from 'next/link'
 import {
+  Calendar,
   ChevronDown,
   Home,
   LogOut,
@@ -33,7 +34,6 @@ import {
   SidebarTrigger,
 } from '@/components/ui/sidebar'
 import { usePathname } from 'next/navigation'
-import { cn } from '@/lib/utils'
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
@@ -77,6 +77,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <Link href="/dashboard/chat">
                   <MessageSquare />
                   <span>Chat</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild isActive={isActive('/dashboard/eventos')} tooltip="Eventos">
+                <Link href="/dashboard/eventos">
+                  <Calendar />
+                  <span>Eventos</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>

@@ -1,34 +1,65 @@
-import Link from 'next/link'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 
-export default function LoginPage() {
+'use client';
+
+import { useEffect, useRef } from 'react';
+import { Card, CardContent } from '@/components/ui/card';
+
+declare global {
+  interface Window {
+    JitsiMeetExternalAPI: any;
+  }
+}
+
+export default function EventPage({ params }: { params: { slug: string } }) {
+  const jitsiContainerRef = useRef<HTMLDivElement>(null);
+  const jitsiApiRef = useRef<any>(null);
+
+  const eventTitle = params.slug.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+
+  useEffect(() => {
+    const domain = 'meet.jit.si';
+    const options = {
+      roomName: params.slug,
+      width: '100%',
+      height: '100%',
+      parentNode: jitsiContainerRef.current,
+      interfaceConfigOverwrite: {
+        SHOW_JITSI_WATERMARK: false,
+        SHOW_WATERMARK_FOR_GUESTS: false,
+        DEFAULT_BACKGROUND: '#1a1a1a',
+      },
+      configOverwrite: {
+        startWithAudioMuted: true,
+        startWithVideoMuted: true,
+        prejoinPageEnabled: false,
+      },
+    };
+
+    if (window.JitsiMeetExternalAPI) {
+      jitsiApiRef.current = new window.JitsiMeetExternalAPI(domain, options);
+    } else {
+      const script = document.createElement('script');
+      script.src = `https://${domain}/external_api.js`;
+      script.async = true;
+      script.onload = () => {
+        jitsiApiRef.current = new window.JitsiMeetExternalAPI(domain, options);
+      };
+      document.body.appendChild(script);
+    }
+
+    return () => {
+      jitsiApiRef.current?.dispose();
+    };
+  }, [params.slug]);
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-100 dark:bg-gray-900 p-4">
-      <div className="absolute inset-0 -z-10 h-full w-full bg-background bg-[linear-gradient(to_right,#f0f0f0_1px,transparent_1px),linear-gradient(to_bottom,#f0f0f0_1px,transparent_1px)] bg-[size:6rem_4rem] dark:bg-[linear-gradient(to_right,#1e1e1e_1px,transparent_1px),linear-gradient(to_bottom,#1e1e1e_1px,transparent_1px)]"></div>
-      <Card className="w-full max-w-md shadow-2xl">
-        <CardHeader className="space-y-1 text-center">
-          <CardTitle className="text-2xl font-bold">Bem-vindo</CardTitle>
-          <CardDescription>Insira suas credenciais para acessar o painel</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">E-mail</Label>
-              <Input id="email" type="email" placeholder="nome@exemplo.com" required />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Senha</Label>
-              <Input id="password" type="password" required />
-            </div>
-            <Button type="submit" className="w-full" asChild>
-                <Link href="/dashboard">Entrar</Link>
-            </Button>
-          </div>
+    <div className="space-y-6">
+       <h1 className="text-3xl font-bold tracking-tight">{eventTitle}</h1>
+      <Card className="h-[calc(100vh-theme(spacing.48))]">
+        <CardContent className="p-0 h-full">
+            <div ref={jitsiContainerRef} className="h-full w-full rounded-lg overflow-hidden" />
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }
