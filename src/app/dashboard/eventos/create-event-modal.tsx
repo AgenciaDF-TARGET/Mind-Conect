@@ -1,114 +1,34 @@
+import Link from 'next/link'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
-'use client'
-
-import { useState } from 'react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { CalendarIcon, Clock } from 'lucide-react'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Calendar } from '@/components/ui/calendar'
-import { format } from 'date-fns'
-import { cn } from '@/lib/utils'
-
-interface CreateEventModalProps {
-  isOpen: boolean
-  onClose: () => void
-  onEventCreate: (event: { title: string; date: Date; location: string; image?: string }) => void
-}
-
-export function CreateEventModal({ isOpen, onClose, onEventCreate }: CreateEventModalProps) {
-  const [title, setTitle] = useState('')
-  const [date, setDate] = useState<Date | undefined>(new Date())
-  const [time, setTime] = useState('19:00') // Default time
-  const [image, setImage] = useState('')
-
-  const handleSubmit = () => {
-    if (!title || !date || !time) {
-        alert('Por favor, preencha todos os campos obrigatórios.');
-        return;
-    }
-
-    const [hours, minutes] = time.split(':').map(Number);
-    const combinedDate = new Date(date);
-    combinedDate.setHours(hours, minutes);
-
-    onEventCreate({
-      title,
-      date: combinedDate,
-      location: 'Online',
-      image: image || 'https://placehold.co/600x400.png',
-    })
-    
-    // Reset form and close
-    setTitle('');
-    setDate(new Date());
-    setTime('19:00');
-    setImage('');
-    onClose();
-  }
-
+export default function LoginPage() {
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[425px]">
-        <DialogHeader>
-          <DialogTitle>Criar Novo Evento</DialogTitle>
-          <DialogDescription>
-            Preencha os detalhes abaixo para criar e compartilhar um novo evento com a comunidade.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid gap-4 py-4">
-          <div className="space-y-2">
-            <Label htmlFor="event-name">Nome do Evento</Label>
-            <Input id="event-name" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex: Workshop de Marketing" />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="event-image">URL da Imagem/Vídeo (Opcional)</Label>
-            <Input id="event-image" value={image} onChange={(e) => setImage(e.target.value)} placeholder="https://exemplo.com/imagem.png" />
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-             <div className="space-y-2">
-                <Label htmlFor="event-date">Data</Label>
-                <Popover>
-                <PopoverTrigger asChild>
-                    <Button
-                    id="event-date"
-                    variant={"outline"}
-                    className={cn(
-                        "w-full justify-start text-left font-normal",
-                        !date && "text-muted-foreground"
-                    )}
-                    >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {date ? format(date, "dd/MM/yyyy") : <span>Escolha uma data</span>}
-                    </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
-                    <Calendar
-                    mode="single"
-                    selected={date}
-                    onSelect={setDate}
-                    initialFocus
-                    disabled={(d) => d < new Date(new Date().setDate(new Date().getDate() - 1))}
-                    />
-                </PopoverContent>
-                </Popover>
+    <div className="flex min-h-screen items-center justify-center bg-gray-100 dark:bg-gray-900 p-4">
+      <div className="absolute inset-0 -z-10 h-full w-full bg-background bg-[linear-gradient(to_right,#f0f0f0_1px,transparent_1px),linear-gradient(to_bottom,#f0f0f0_1px,transparent_1px)] bg-[size:6rem_4rem] dark:bg-[linear-gradient(to_right,#1e1e1e_1px,transparent_1px),linear-gradient(to_bottom,#1e1e1e_1px,transparent_1px)]"></div>
+      <Card className="w-full max-w-md shadow-2xl">
+        <CardHeader className="space-y-1 text-center">
+          <CardTitle className="text-2xl font-bold">Bem-vindo</CardTitle>
+          <CardDescription>Insira suas credenciais para acessar o painel</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="email">E-mail</Label>
+              <Input id="email" type="email" placeholder="nome@exemplo.com" required />
             </div>
-             <div className="space-y-2">
-                <Label htmlFor="event-time">Hora</Label>
-                <div className="relative">
-                    <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input id="event-time" type="time" value={time} onChange={e => setTime(e.target.value)} className="pl-10" />
-                </div>
+            <div className="space-y-2">
+              <Label htmlFor="password">Senha</Label>
+              <Input id="password" type="password" required />
             </div>
+            <Button type="submit" className="w-full" asChild>
+                <Link href="/dashboard">Entrar</Link>
+            </Button>
           </div>
-        </div>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
-          <Button type="submit" onClick={handleSubmit}>Criar Evento</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </CardContent>
+      </Card>
+    </div>
   )
 }

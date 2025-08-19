@@ -3,16 +3,9 @@
 
 import Link from 'next/link'
 import {
-  Bell,
-  Calendar,
   ChevronDown,
-  HelpCircle,
   Home,
   LogOut,
-  MessageSquare,
-  Trophy,
-  Users,
-  Activity,
 } from 'lucide-react'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -28,7 +21,6 @@ import {
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
@@ -38,20 +30,18 @@ import {
   SidebarTrigger,
 } from '@/components/ui/sidebar'
 import { usePathname } from 'next/navigation'
-import { Logo } from '@/components/logo'
 import { cn } from '@/lib/utils'
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
-  const isMeetingPage = pathname.includes('/dashboard/eventos/') && pathname.split('/').length > 3;
-
+  
   const isActive = (path: string) => pathname === path
 
   return (
     <SidebarProvider>
       <Sidebar>
         <SidebarHeader>
-          <Logo />
+           <h1 className="text-xl font-semibold text-sidebar-foreground">Meu App</h1>
         </SidebarHeader>
         <SidebarContent>
           <SidebarMenu>
@@ -63,77 +53,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={isActive('/dashboard/feed')} tooltip="Feed">
-                <Link href="/dashboard/feed">
-                  <Activity />
-                  <span>Feed</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={isActive('/dashboard/conexoes')} tooltip="Conexões">
-                <Link href="/dashboard/conexoes">
-                  <Users />
-                  <span>Conexões</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={isActive('/dashboard/ranking')} tooltip="Ranking">
-                <Link href="/dashboard/ranking">
-                  <Trophy />
-                  <span>Ranking</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={isActive('/dashboard/chat')} tooltip="Chat">
-                <Link href="/dashboard/chat">
-                  <MessageSquare />
-                  <span>Chat</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={isActive('/dashboard/eventos')} tooltip="Eventos">
-                <Link href="/dashboard/eventos">
-                  <Calendar />
-                  <span>Eventos ao Vivo</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarContent>
-        <SidebarFooter className="flex-col !items-start gap-2">
-          <SidebarMenu>
-             <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={isActive('/dashboard/suporte')} tooltip="Suporte">
-                <Link href="/dashboard/suporte">
-                  <HelpCircle />
-                  <span>Suporte</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarFooter>
       </Sidebar>
       <SidebarInset>
-        <header className={cn(
-          "flex h-14 items-center gap-4 border-b bg-card px-4 md:px-6 sticky top-0 z-30",
-          isMeetingPage && "hidden"
-        )}>
+        <header className="flex h-14 items-center gap-4 border-b bg-card px-4 md:px-6 sticky top-0 z-30">
           <SidebarTrigger className="md:hidden" />
           <div className="flex-1">
-            <h1 className="text-lg font-semibold">
-              {pathname.split('/').pop()?.charAt(0).toUpperCase() + (pathname.split('/').pop()?.slice(1) || 'Painel')}
+             <h1 className="text-lg font-semibold">
+              Painel
             </h1>
           </div>
           <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" className="rounded-full">
-              <Bell className="h-5 w-5" />
-              <span className="sr-only">Toggle notifications</span>
-            </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="relative h-8 w-auto gap-2 px-2">
@@ -163,10 +94,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </DropdownMenu>
           </div>
         </header>
-        <main className={cn(
-          "flex-1 p-4 md:p-6",
-          isMeetingPage && "p-0"
-          )}>
+        <main className="flex-1 p-4 md:p-6">
           {children}
         </main>
       </SidebarInset>

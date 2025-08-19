@@ -1,18 +1,34 @@
-import Link from 'next/link';
-import { cn } from '@/lib/utils';
+import Link from 'next/link'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
-export function Logo({ className }: { className?: string }) {
+export default function LoginPage() {
   return (
-    <Link href="/dashboard" className={cn("flex items-center gap-2 text-primary font-bold", className)}>
-      <svg
-        className="h-10 w-auto"
-        viewBox="0 0 200 50"
-        fill="currentColor"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <path d="M63.3,13.84v10.59c0,1.38-0.81,2.1-2.1,2.1H50.85v-2.1h9.46c0.55,0,0.81-0.28,0.81-0.81V13.84 c0-0.53-0.26-0.81-0.81-0.81H43.1v12.69h-2.1V13.03H30.65c-0.55,0-0.81,0.28-0.81,0.81v10.59c0,0.53,0.26,0.81,0.81,0.81h9.46v2.1 H29.84c-1.29,0-2.1-0.72-2.1-2.1V13.84c0-2.61,1.86-4.14,4.52-4.14h18.26c2.66,0,4.52,1.53,4.52,4.14v0.02Z"/>
-        <text x="5" y="45" fontFamily="Arial, sans-serif" fontSize="14" fontWeight="bold" fill="currentColor">MIND CONNECT</text>
-      </svg>
-    </Link>
-  );
+    <div className="flex min-h-screen items-center justify-center bg-gray-100 dark:bg-gray-900 p-4">
+      <div className="absolute inset-0 -z-10 h-full w-full bg-background bg-[linear-gradient(to_right,#f0f0f0_1px,transparent_1px),linear-gradient(to_bottom,#f0f0f0_1px,transparent_1px)] bg-[size:6rem_4rem] dark:bg-[linear-gradient(to_right,#1e1e1e_1px,transparent_1px),linear-gradient(to_bottom,#1e1e1e_1px,transparent_1px)]"></div>
+      <Card className="w-full max-w-md shadow-2xl">
+        <CardHeader className="space-y-1 text-center">
+          <CardTitle className="text-2xl font-bold">Bem-vindo</CardTitle>
+          <CardDescription>Insira suas credenciais para acessar o painel</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="email">E-mail</Label>
+              <Input id="email" type="email" placeholder="nome@exemplo.com" required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="password">Senha</Label>
+              <Input id="password" type="password" required />
+            </div>
+            <Button type="submit" className="w-full" asChild>
+                <Link href="/dashboard">Entrar</Link>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  )
 }

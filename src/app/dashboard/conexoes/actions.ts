@@ -1,34 +1,34 @@
-'use server'
+import Link from 'next/link'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
-import { suggestConnection } from '@/ai/flows/suggest-connection'
-
-// In a real application, this data would come from the logged-in user's profile.
-const mockUserProfile = {
-  areaAtuacao: 'Desenvolvimento de Software e IA',
-  cidadesAtendidas: 'São Paulo, Remoto',
-  tipoServicoProduto: 'Aplicações Web e Mobile com integração de IA',
-  interesse: 'buscar parceiros',
-  comportamentoPlataforma: 'Visitou páginas de startups de fintech e saúde, participou de um workshop sobre IA, e interagiu em um grupo sobre capital de risco.',
-};
-
-export async function generateSuggestions() {
-  try {
-    console.log("Generating suggestions with profile:", mockUserProfile);
-    const result = await suggestConnection(mockUserProfile);
-    console.log("Suggestions received:", result);
-    // Add some mock user data to the suggestions for display purposes
-    const decoratedSuggestions = {
-      ...result,
-      suggestedConnections: result.suggestedConnections.map((name, index) => ({
-        name,
-        title: index % 2 === 0 ? 'Founder @ TechCorp' : 'Marketing Lead @ InovaCo',
-        avatar: `https://placehold.co/100x100.png?text=${name.substring(0,1)}`,
-        hint: 'person portrait'
-      }))
-    };
-    return { success: true, data: decoratedSuggestions };
-  } catch (error) {
-    console.error('Error generating suggestions:', error);
-    return { success: false, error: 'Não foi possível gerar sugestões. Tente novamente mais tarde.' };
-  }
+export default function LoginPage() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-gray-100 dark:bg-gray-900 p-4">
+      <div className="absolute inset-0 -z-10 h-full w-full bg-background bg-[linear-gradient(to_right,#f0f0f0_1px,transparent_1px),linear-gradient(to_bottom,#f0f0f0_1px,transparent_1px)] bg-[size:6rem_4rem] dark:bg-[linear-gradient(to_right,#1e1e1e_1px,transparent_1px),linear-gradient(to_bottom,#1e1e1e_1px,transparent_1px)]"></div>
+      <Card className="w-full max-w-md shadow-2xl">
+        <CardHeader className="space-y-1 text-center">
+          <CardTitle className="text-2xl font-bold">Bem-vindo</CardTitle>
+          <CardDescription>Insira suas credenciais para acessar o painel</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="email">E-mail</Label>
+              <Input id="email" type="email" placeholder="nome@exemplo.com" required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="password">Senha</Label>
+              <Input id="password" type="password" required />
+            </div>
+            <Button type="submit" className="w-full" asChild>
+                <Link href="/dashboard">Entrar</Link>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  )
 }

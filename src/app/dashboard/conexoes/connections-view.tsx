@@ -1,161 +1,34 @@
-'use client'
-
-import { useState } from 'react'
-import { ArrowRight, BrainCircuit, Loader, UserPlus, Users } from 'lucide-react'
-import { useToast } from '@/hooks/use-toast'
-import { generateSuggestions } from './actions'
-import type { SuggestConnectionOutput } from '@/ai/flows/suggest-connection'
-
+import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
-type SuggestedConnection = {
-  name: string
-  title: string
-  avatar: string
-  hint: string
-}
-
-type DecoratedSuggestConnectionOutput = {
-  suggestedConnections: SuggestedConnection[]
-  reasoning: string
-}
-
-const myConnections = [
-  { name: 'Empresa X', title: 'CEO, Tech Solutions', avatar: 'https://placehold.co/100x100.png?text=EX', hint: 'company logo' },
-  { name: 'Parceiro Y', title: 'Consultor de Marketing', avatar: 'https://placehold.co/100x100.png?text=PY', hint: 'person avatar' },
-  { name: 'Fornecedor Z', title: 'Serviços de Cloud', avatar: 'https://placehold.co/100x100.png?text=FZ', hint: 'company logo' },
-  { name: 'Cliente A', title: 'Diretor de Inovação', avatar: 'https://placehold.co/100x100.png?text=CA', hint: 'person avatar' },
-];
-
-export default function ConnectionsView() {
-  const [isLoading, setIsLoading] = useState(false)
-  const [suggestions, setSuggestions] = useState<DecoratedSuggestConnectionOutput | null>(null)
-  const { toast } = useToast()
-
-  const handleGenerateSuggestions = async () => {
-    setIsLoading(true)
-    setSuggestions(null)
-    const result = await generateSuggestions()
-    setIsLoading(false)
-
-    if (result.success && result.data) {
-      setSuggestions(result.data)
-    } else {
-      toast({
-        variant: 'destructive',
-        title: 'Erro',
-        description: result.error,
-      })
-    }
-  }
-
+export default function LoginPage() {
   return (
-    <Tabs defaultValue="suggestions">
-      <TabsList className="grid w-full grid-cols-2">
-        <TabsTrigger value="suggestions"><BrainCircuit className="mr-2 h-4 w-4" />Sugestões IA</TabsTrigger>
-        <TabsTrigger value="my-connections"><Users className="mr-2 h-4 w-4" />Minhas Conexões</TabsTrigger>
-      </TabsList>
-      <TabsContent value="suggestions" className="mt-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Sugestões com Inteligência Artificial</CardTitle>
-            <CardDescription>
-              Clique no botão abaixo para que nossa IA analise seu perfil e sugira as melhores conexões para você na rede.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col items-center justify-center text-center p-6 min-h-[200px]">
-            {!isLoading && !suggestions && (
-               <Button onClick={handleGenerateSuggestions} disabled={isLoading}>
-                {isLoading ? <Loader className="mr-2 h-4 w-4 animate-spin" /> : <BrainCircuit className="mr-2 h-4 w-4" />}
-                Gerar Sugestões
-              </Button>
-            )}
-            {isLoading && (
-              <div className="w-full space-y-4">
-                <div className="flex items-center space-x-4">
-                  <Skeleton className="h-12 w-12 rounded-full" />
-                  <div className="space-y-2">
-                    <Skeleton className="h-4 w-[250px]" />
-                    <Skeleton className="h-4 w-[200px]" />
-                  </div>
-                </div>
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-3/4" />
-              </div>
-            )}
-            {suggestions && (
-              <div className="w-full text-left">
-                 <Alert className="mb-6 bg-secondary/50">
-                    <BrainCircuit className="h-4 w-4" />
-                    <AlertTitle>Análise da IA</AlertTitle>
-                    <AlertDescription>{suggestions.reasoning}</AlertDescription>
-                  </Alert>
-                <h3 className="text-lg font-semibold mb-4">Conexões Recomendadas:</h3>
-                <div className="grid gap-4 md:grid-cols-2">
-                  {suggestions.suggestedConnections.map((conn) => (
-                    <Card key={conn.name}>
-                      <CardContent className="flex items-center gap-4 p-4">
-                        <Avatar>
-                          <AvatarImage src={conn.avatar} data-ai-hint={conn.hint} />
-                          <AvatarFallback>{conn.name.substring(0, 2)}</AvatarFallback>
-                        </Avatar>
-                        <div className="flex-1">
-                          <p className="font-bold">{conn.name}</p>
-                          <p className="text-sm text-muted-foreground">{conn.title}</p>
-                        </div>
-                        <Button variant="outline" size="icon">
-                          <UserPlus className="h-4 w-4" />
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-                 <div className='mt-6 flex justify-center'>
-                    <Button onClick={handleGenerateSuggestions} disabled={isLoading} variant="outline">
-                      {isLoading ? <Loader className="mr-2 h-4 w-4 animate-spin" /> : <BrainCircuit className="mr-2 h-4 w-4" />}
-                      Gerar Novas Sugestões
-                    </Button>
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </TabsContent>
-      <TabsContent value="my-connections">
-        <Card>
-          <CardHeader>
-            <CardTitle>Minhas Conexões</CardTitle>
-            <CardDescription>
-              Gerencie suas conexões existentes.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-4 md:grid-cols-2">
-            {myConnections.map((conn) => (
-               <Card key={conn.name}>
-                <CardContent className="flex items-center gap-4 p-4">
-                  <Avatar>
-                    <AvatarImage src={conn.avatar} data-ai-hint={conn.hint} />
-                    <AvatarFallback>{conn.name.substring(0, 2)}</AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1">
-                    <p className="font-bold">{conn.name}</p>
-                    <p className="text-sm text-muted-foreground">{conn.title}</p>
-                  </div>
-                  <Button variant="ghost" size="icon">
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
-                </CardContent>
-              </Card>
-            ))}
-          </CardContent>
-        </Card>
-      </TabsContent>
-    </Tabs>
+    <div className="flex min-h-screen items-center justify-center bg-gray-100 dark:bg-gray-900 p-4">
+      <div className="absolute inset-0 -z-10 h-full w-full bg-background bg-[linear-gradient(to_right,#f0f0f0_1px,transparent_1px),linear-gradient(to_bottom,#f0f0f0_1px,transparent_1px)] bg-[size:6rem_4rem] dark:bg-[linear-gradient(to_right,#1e1e1e_1px,transparent_1px),linear-gradient(to_bottom,#1e1e1e_1px,transparent_1px)]"></div>
+      <Card className="w-full max-w-md shadow-2xl">
+        <CardHeader className="space-y-1 text-center">
+          <CardTitle className="text-2xl font-bold">Bem-vindo</CardTitle>
+          <CardDescription>Insira suas credenciais para acessar o painel</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="email">E-mail</Label>
+              <Input id="email" type="email" placeholder="nome@exemplo.com" required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="password">Senha</Label>
+              <Input id="password" type="password" required />
+            </div>
+            <Button type="submit" className="w-full" asChild>
+                <Link href="/dashboard">Entrar</Link>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
   )
 }
