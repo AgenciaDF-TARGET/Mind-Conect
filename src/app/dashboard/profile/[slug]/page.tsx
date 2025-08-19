@@ -2,6 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useParams } from 'next/navigation';
 import { getAuth, onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
 import { app } from '@/lib/firebase';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -38,7 +39,8 @@ const staticProfileData = {
     ]
 };
 
-export default function ProfilePage({ params }: { params: { slug: string } }) {
+export default function ProfilePage() {
+  const params = useParams();
   const [user, setUser] = useState<FirebaseUser | null>(null);
   const [loading, setLoading] = useState(true);
   const auth = getAuth(app);
@@ -51,7 +53,8 @@ export default function ProfilePage({ params }: { params: { slug: string } }) {
     return () => unsubscribe();
   }, [auth]);
 
-  const isCurrentUser = params.slug === 'usuario-atual';
+  const slug = typeof params.slug === 'string' ? params.slug : '';
+  const isCurrentUser = slug === 'usuario-atual';
 
   if (loading) {
     return (
