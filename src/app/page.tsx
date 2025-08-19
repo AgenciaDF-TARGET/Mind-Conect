@@ -52,7 +52,7 @@ export default function LoginPage() {
       console.error("Erro no login:", error);
       let description = "Ocorreu um erro desconhecido. Tente novamente.";
       if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
-        description = "E-mail ou senha inválidos. Verifique os dados ou cadastre-se se ainda não tiver uma conta.";
+        description = "E-mail ou senha inválidos. A conta admin@conectamente.com precisa ser CADASTRADA antes do primeiro login.";
       }
       toast({
         title: "Erro no login",
