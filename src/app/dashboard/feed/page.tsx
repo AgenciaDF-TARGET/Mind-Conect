@@ -105,145 +105,201 @@ export default function FeedPage() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto grid gap-8">
-      <h1 className="text-3xl font-bold tracking-tight">Feed de Atividades</h1>
+    <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] lg:grid-cols-[280px_1fr_280px] gap-8 py-6">
       
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex items-center gap-4">
-            <Avatar>
+      <aside className="hidden md:flex flex-col gap-6">
+        <Card>
+          <CardContent className="p-4 text-center">
+            <Avatar className="h-20 w-20 mx-auto mb-4">
               <AvatarImage src="https://placehold.co/100x100.png" alt="Seu Avatar" data-ai-hint="person avatar" />
               <AvatarFallback>UA</AvatarFallback>
             </Avatar>
-            <button 
-              onClick={() => setIsModalOpen(true)}
-              className="w-full text-left bg-muted hover:bg-muted/80 text-muted-foreground rounded-full px-4 py-2 transition-colors"
-            >
-              No que você está pensando?
-            </button>
-          </div>
-          <hr className="my-4" />
-          <div className="flex justify-around">
-             <Button variant="ghost" className="flex-1" onClick={() => setIsModalOpen(true)}>
-                <ImageIcon className="mr-2 text-green-500" />
-                <span>Foto</span>
-             </Button>
-             <Button variant="ghost" className="flex-1" onClick={() => setIsModalOpen(true)}>
-                <Video className="mr-2 text-blue-500" />
-                <span>Vídeo</span>
-             </Button>
-          </div>
-        </CardContent>
-      </Card>
+            <h2 className="font-semibold">Usuário Atual</h2>
+            <p className="text-sm text-muted-foreground">Desenvolvedor Web</p>
+          </CardContent>
+          <CardFooter className="flex flex-col gap-2 p-4 border-t">
+              <div className="w-full flex justify-between text-sm">
+                <span>Conexões</span>
+                <span className="font-semibold text-primary">50</span>
+              </div>
+               <div className="w-full flex justify-between text-sm">
+                <span>Visitas ao perfil</span>
+                <span className="font-semibold text-primary">12</span>
+              </div>
+          </CardFooter>
+        </Card>
+         <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Recentes</CardTitle>
+          </CardHeader>
+          <CardContent className="text-sm space-y-2 text-muted-foreground">
+            <p># Vagas</p>
+            <p># Design</p>
+            <p># Tecnologia</p>
+          </CardContent>
+        </Card>
+      </aside>
 
-      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="sm:max-w-[525px]">
-          <DialogHeader>
-            <DialogTitle className="text-center text-xl font-bold">Criar post</DialogTitle>
-            <DialogClose className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
-              <X className="h-5 w-5 bg-muted rounded-full p-1" />
-              <span className="sr-only">Fechar</span>
-            </DialogClose>
-          </DialogHeader>
-          <div className="p-4 space-y-4">
-            <div className="flex items-center gap-3">
+      <main className="flex flex-col gap-6">
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-4">
               <Avatar>
                 <AvatarImage src="https://placehold.co/100x100.png" alt="Seu Avatar" data-ai-hint="person avatar" />
                 <AvatarFallback>UA</AvatarFallback>
               </Avatar>
-              <div>
-                <p className="font-semibold">Usuário Atual</p>
-              </div>
+              <button 
+                onClick={() => setIsModalOpen(true)}
+                className="w-full text-left bg-muted hover:bg-muted/80 text-muted-foreground rounded-full px-4 py-3 font-semibold transition-colors"
+              >
+                Começar publicação
+              </button>
             </div>
-            
-            <Textarea 
-              placeholder="No que você está pensando?" 
-              className="flex-1 min-h-[100px] border-none focus-visible:ring-0 text-base" 
-              value={newPostContent}
-              onChange={(e) => setNewPostContent(e.target.value)}
-            />
-
-            {previewImage && (
-              <div className="relative border rounded-lg p-2">
-                 <button onClick={removePreviewImage} className="absolute top-2 right-2 bg-gray-800/70 text-white rounded-full p-1 z-10">
-                    <X className="h-4 w-4" />
-                 </button>
-                 <Image src={previewImage} alt="Pré-visualização" width={500} height={300} className="rounded-md object-contain max-h-60 w-full" />
-              </div>
-            )}
-
-            <div className="flex justify-between items-center border rounded-md p-2">
-              <span>Adicionar ao post</span>
-              <div className="flex gap-2">
-                <Label htmlFor="image-upload" className="cursor-pointer">
-                  <ImageIcon className="h-6 w-6 text-green-500 hover:text-green-600" />
-                </Label>
-                <Input id="image-upload" type="file" accept="image/*,video/*" className="hidden" onChange={handleImageChange} />
-                <Users className="h-6 w-6 text-blue-500" />
-                <Smile className="h-6 w-6 text-yellow-500" />
-                <MapPin className="h-6 w-6 text-red-500" />
-                <GitCommit className="h-6 w-6 text-orange-500" />
-                <MoreHorizontal className="h-6 w-6 text-gray-500" />
-              </div>
+            <hr className="my-4" />
+            <div className="flex justify-around">
+              <Button variant="ghost" className="flex-1" onClick={() => setIsModalOpen(true)}>
+                  <ImageIcon className="mr-2 text-green-500" />
+                  <span>Foto</span>
+              </Button>
+              <Button variant="ghost" className="flex-1" onClick={() => setIsModalOpen(true)}>
+                  <Video className="mr-2 text-blue-500" />
+                  <span>Vídeo</span>
+              </Button>
             </div>
+          </CardContent>
+        </Card>
 
-            <Button onClick={handlePost} size="lg" className="w-full font-bold" disabled={!newPostContent.trim() && !previewImage}>
-              Postar
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-
-      <div className="space-y-6">
-        {posts.map((post) => (
-          <Card key={post.id}>
-            <CardHeader>
-              <div className="flex items-center gap-4">
+        <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+          <DialogContent className="sm:max-w-[525px]">
+            <DialogHeader>
+              <DialogTitle className="text-center text-xl font-bold">Criar post</DialogTitle>
+              <DialogClose className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
+                <X className="h-5 w-5 bg-muted rounded-full p-1" />
+                <span className="sr-only">Fechar</span>
+              </DialogClose>
+            </DialogHeader>
+            <div className="p-4 space-y-4">
+              <div className="flex items-center gap-3">
                 <Avatar>
-                  <AvatarImage src={post.author.avatarUrl} alt={post.author.name} data-ai-hint="person avatar" />
-                  <AvatarFallback>{post.author.fallback}</AvatarFallback>
+                  <AvatarImage src="https://placehold.co/100x100.png" alt="Seu Avatar" data-ai-hint="person avatar" />
+                  <AvatarFallback>UA</AvatarFallback>
                 </Avatar>
                 <div>
-                  <p className="font-semibold">{post.author.name}</p>
-                  <p className="text-xs text-muted-foreground">{post.time}</p>
+                  <p className="font-semibold">Usuário Atual</p>
                 </div>
               </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <p>{post.content}</p>
-              {post.imageUrl && (
-                <div className="rounded-lg overflow-hidden border">
-                  <Image
-                    src={post.imageUrl}
-                    alt="Conteúdo da postagem"
-                    width={600}
-                    height={400}
-                    className="w-full h-auto object-cover"
-                    data-ai-hint={post.imageHint || ''}
-                  />
+              
+              <Textarea 
+                placeholder="No que você está pensando?" 
+                className="flex-1 min-h-[100px] border-none focus-visible:ring-0 text-base" 
+                value={newPostContent}
+                onChange={(e) => setNewPostContent(e.target.value)}
+              />
+
+              {previewImage && (
+                <div className="relative border rounded-lg p-2">
+                  <button onClick={removePreviewImage} className="absolute top-2 right-2 bg-gray-800/70 text-white rounded-full p-1 z-10">
+                      <X className="h-4 w-4" />
+                  </button>
+                  <Image src={previewImage} alt="Pré-visualização" width={500} height={300} className="rounded-md object-contain max-h-60 w-full" />
                 </div>
               )}
-            </CardContent>
-            <CardFooter className="flex justify-between items-center border-t pt-4">
-                <div className="flex gap-4">
-                    <Button variant="ghost" size="sm" className="flex items-center gap-2">
-                        <ThumbsUp />
-                        <span>{post.likes} Curtir</span>
-                    </Button>
-                    <Button variant="ghost" size="sm" className="flex items-center gap-2">
-                        <MessageCircle />
-                        <span>{post.comments} Comentar</span>
-                    </Button>
+
+              <div className="flex justify-between items-center border rounded-md p-2">
+                <span>Adicionar ao post</span>
+                <div className="flex gap-2">
+                  <Label htmlFor="image-upload" className="cursor-pointer">
+                    <ImageIcon className="h-6 w-6 text-green-500 hover:text-green-600" />
+                  </Label>
+                  <Input id="image-upload" type="file" accept="image/*,video/*" className="hidden" onChange={handleImageChange} />
+                  <Users className="h-6 w-6 text-blue-500" />
+                  <Smile className="h-6 w-6 text-yellow-500" />
+                  <MapPin className="h-6 w-6 text-red-500" />
+                  <GitCommit className="h-6 w-6 text-orange-500" />
+                  <MoreHorizontal className="h-6 w-6 text-gray-500" />
                 </div>
-                <Button variant="ghost" size="sm" className="flex items-center gap-2">
-                    <Share2 />
-                    <span>Compartilhar</span>
-                </Button>
-            </CardFooter>
-          </Card>
-        ))}
-      </div>
+              </div>
+
+              <Button onClick={handlePost} size="lg" className="w-full font-bold" disabled={!newPostContent.trim() && !previewImage}>
+                Postar
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+
+        <div className="space-y-6">
+          {posts.map((post) => (
+            <Card key={post.id}>
+              <CardHeader>
+                <div className="flex items-center gap-4">
+                  <Avatar>
+                    <AvatarImage src={post.author.avatarUrl} alt={post.author.name} data-ai-hint="person avatar" />
+                    <AvatarFallback>{post.author.fallback}</AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p className="font-semibold">{post.author.name}</p>
+                    <p className="text-xs text-muted-foreground">{post.time}</p>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p>{post.content}</p>
+                {post.imageUrl && (
+                  <div className="rounded-lg overflow-hidden border">
+                    <Image
+                      src={post.imageUrl}
+                      alt="Conteúdo da postagem"
+                      width={600}
+                      height={400}
+                      className="w-full h-auto object-cover"
+                      data-ai-hint={post.imageHint || ''}
+                    />
+                  </div>
+                )}
+              </CardContent>
+              <CardFooter className="flex justify-between items-center border-t pt-4">
+                  <div className="flex gap-4">
+                      <Button variant="ghost" size="sm" className="flex items-center gap-2">
+                          <ThumbsUp />
+                          <span>{post.likes} Curtir</span>
+                      </Button>
+                      <Button variant="ghost" size="sm" className="flex items-center gap-2">
+                          <MessageCircle />
+                          <span>{post.comments} Comentar</span>
+                      </Button>
+                  </div>
+                  <Button variant="ghost" size="sm" className="flex items-center gap-2">
+                      <Share2 />
+                      <span>Compartilhar</span>
+                  </Button>
+              </CardFooter>
+            </Card>
+          ))}
+        </div>
+      </main>
+
+      <aside className="hidden lg:flex flex-col gap-6">
+        <Card>
+           <CardHeader>
+            <CardTitle className="text-base">Notícias</CardTitle>
+          </CardHeader>
+          <CardContent className="text-sm space-y-4">
+            <div>
+              <p className="font-semibold">Avanços em IA</p>
+              <p className="text-xs text-muted-foreground">Tecnologia - há 2h</p>
+            </div>
+             <div>
+              <p className="font-semibold">Mercado de trabalho remoto</p>
+              <p className="text-xs text-muted-foreground">Carreira - há 5h</p>
+            </div>
+             <div>
+              <p className="font-semibold">Novas tendências de design</p>
+              <p className="text-xs text-muted-foreground">Design - há 1d</p>
+            </div>
+          </CardContent>
+        </Card>
+      </aside>
     </div>
   );
 }

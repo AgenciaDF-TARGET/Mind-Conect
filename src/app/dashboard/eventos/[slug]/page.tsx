@@ -23,6 +23,10 @@ export default function EventPage({ params }: { params: { slug: string } }) {
       width: '100%',
       height: '100%',
       parentNode: jitsiContainerRef.current,
+      userInfo: {
+          displayName: 'Usuário Atual',
+          email: 'usuario@exemplo.com'
+      },
       interfaceConfigOverwrite: {
         SHOW_JITSI_WATERMARK: false,
         SHOW_WATERMARK_FOR_GUESTS: false,
@@ -36,24 +40,29 @@ export default function EventPage({ params }: { params: { slug: string } }) {
     };
 
     if (window.JitsiMeetExternalAPI) {
-      jitsiApiRef.current = new window.JitsiMeetExternalAPI(domain, options);
+      if (!jitsiApiRef.current) {
+        jitsiApiRef.current = new window.JitsiMeetExternalAPI(domain, options);
+      }
     } else {
       const script = document.createElement('script');
       script.src = `https://${domain}/external_api.js`;
       script.async = true;
       script.onload = () => {
-        jitsiApiRef.current = new window.JitsiMeetExternalAPI(domain, options);
+        if (!jitsiApiRef.current) {
+            jitsiApiRef.current = new window.JitsiMeetExternalAPI(domain, options);
+        }
       };
       document.body.appendChild(script);
     }
 
     return () => {
       jitsiApiRef.current?.dispose();
+      jitsiApiRef.current = null;
     };
   }, [params.slug]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 py-6">
        <h1 className="text-3xl font-bold tracking-tight">{eventTitle}</h1>
       <Card className="h-[calc(100vh-theme(spacing.48))]">
         <CardContent className="p-0 h-full">

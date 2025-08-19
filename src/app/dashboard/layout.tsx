@@ -3,13 +3,15 @@
 
 import Link from 'next/link'
 import {
+  Bell,
   Calendar,
   ChevronDown,
   Home,
   LogOut,
-  Newspaper,
-  Users,
   MessageSquare,
+  Newspaper,
+  Search,
+  Users,
 } from 'lucide-react'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -22,117 +24,95 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarHeader,
-  SidebarInset,
-  SidebarMenu,
-  SidebarMenuItem,
-  SidebarMenuButton,
-  SidebarProvider,
-  SidebarTrigger,
-} from '@/components/ui/sidebar'
+import { Input } from '@/components/ui/input'
 import { usePathname } from 'next/navigation'
+import { cn } from '@/lib/utils'
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   
-  const isActive = (path: string) => pathname.startsWith(path)
+  const isActive = (path: string) => pathname === path || (path !== '/dashboard' && pathname.startsWith(path));
+
+  const navItems = [
+    { href: '/dashboard/feed', icon: Newspaper, label: 'Feed' },
+    { href: '/dashboard/conexoes', icon: Users, label: 'Conexões' },
+    { href: '/dashboard/chat', icon: MessageSquare, label: 'Chat' },
+    { href: '/dashboard/eventos', icon: Calendar, label: 'Eventos' },
+  ]
 
   return (
-    <SidebarProvider>
-      <Sidebar>
-        <SidebarHeader>
-           <h1 className="text-xl font-semibold text-sidebar-foreground">ConectaMente</h1>
-        </SidebarHeader>
-        <SidebarContent>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={pathname === '/dashboard'} tooltip="Painel">
-                <Link href="/dashboard">
-                  <Home />
-                  <span>Painel</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={isActive('/dashboard/feed')} tooltip="Feed">
-                <Link href="/dashboard/feed">
-                  <Newspaper />
-                  <span>Feed</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={isActive('/dashboard/conexoes')} tooltip="Conexões">
-                <Link href="/dashboard/conexoes">
-                  <Users />
-                  <span>Conexões</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={isActive('/dashboard/chat')} tooltip="Chat">
-                <Link href="/dashboard/chat">
-                  <MessageSquare />
-                  <span>Chat</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={isActive('/dashboard/eventos')} tooltip="Eventos">
-                <Link href="/dashboard/eventos">
-                  <Calendar />
-                  <span>Eventos</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarContent>
-      </Sidebar>
-      <SidebarInset>
-        <header className="flex h-14 items-center gap-4 border-b bg-card px-4 md:px-6 sticky top-0 z-30">
-          <SidebarTrigger className="md:hidden" />
-          <div className="flex-1">
-             <h1 className="text-lg font-semibold">
-              Painel
-            </h1>
+    <div className="flex min-h-screen w-full flex-col bg-muted/40">
+      <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6">
+        <div className="flex items-center gap-6">
+           <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
+                <Home className="h-6 w-6" />
+                <span className="text-lg">ConectaMente</span>
+            </Link>
+          <div className="relative flex-1">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              type="search"
+              placeholder="Pesquisar..."
+              className="pl-8 sm:w-[300px] md:w-[200px] lg:w-[300px] bg-muted"
+            />
           </div>
-          <div className="flex items-center gap-4">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="relative h-8 w-auto gap-2 px-2">
-                  <Avatar className="h-8 w-8">
-                    <AvatarImage src="https://placehold.co/100x100.png" alt="@usuario" data-ai-hint="person avatar" />
-                    <AvatarFallback>US</AvatarFallback>
-                  </Avatar>
-                  <div className="hidden md:flex flex-col items-start">
-                    <span className='text-sm font-medium'>Usuário</span>
-                  </div>
-                   <ChevronDown className="hidden md:block h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem>Perfil</DropdownMenuItem>
-                <DropdownMenuItem>Configurações</DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link href="/">
-                    <LogOut className="mr-2 h-4 w-4" />
-                    <span>Sair</span>
-                  </Link>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+        </div>
+        
+        <nav className="ml-auto flex items-center gap-2">
+            {navItems.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  "flex flex-col items-center justify-center gap-1 w-20 h-16 text-muted-foreground transition-colors hover:text-foreground",
+                  isActive(item.href) && "text-foreground border-b-2 border-primary"
+                )}
+              >
+                <item.icon className="h-5 w-5" />
+                <span className="text-xs font-medium">{item.label}</span>
+              </Link>
+            ))}
+        </nav>
+        
+        <div className="flex items-center gap-4">
+           <Button variant="ghost" size="icon" className="rounded-full">
+            <Bell className="h-5 w-5" />
+            <span className="sr-only">Notificações</span>
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="relative h-9 w-auto gap-2 px-2 rounded-full">
+                <Avatar className="h-8 w-8">
+                  <AvatarImage src="https://placehold.co/100x100.png" alt="@usuario" data-ai-hint="person avatar" />
+                  <AvatarFallback>US</AvatarFallback>
+                </Avatar>
+                <div className="hidden md:flex flex-col items-center">
+                  <span className='text-sm font-medium'>Eu</span>
+                   <ChevronDown className="h-4 w-4" />
+                </div>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem>Perfil</DropdownMenuItem>
+              <DropdownMenuItem>Configurações</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link href="/">
+                  <LogOut className="mr-2 h-4 w-4" />
+                  <span>Sair</span>
+                </Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </header>
+      <main className="flex-1 p-4 sm:px-6 sm:py-0 md:gap-8">
+          <div className="mx-auto grid w-full max-w-6xl gap-2">
+            {children}
           </div>
-        </header>
-        <main className="flex-1 p-4 md:p-6">
-          {children}
-        </main>
-      </SidebarInset>
-    </SidebarProvider>
+      </main>
+    </div>
   )
 }

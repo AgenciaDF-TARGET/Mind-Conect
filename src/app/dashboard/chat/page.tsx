@@ -6,7 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Search, Send, Paperclip, Mic, Phone, Video, MoreVertical, Smile, Plus } from 'lucide-react'
+import { Search, Send, Paperclip, Mic, Phone, Video, MoreVertical, Smile, Plus, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import Link from 'next/link'
 
@@ -82,24 +82,23 @@ export default function ChatPage() {
   }
 
   return (
-    <div className="h-[calc(100vh-theme(spacing.20))] flex">
-      <Card className="w-1/3 flex flex-col rounded-r-none border-r-0">
+    <div className="h-[calc(100vh-theme(spacing.24))] flex border rounded-lg bg-card mt-6">
+      <Card className="w-1/3 flex flex-col rounded-r-none border-0 border-r">
         <CardHeader className="p-4 border-b">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Avatar>
-                  <AvatarImage src="https://placehold.co/100x100.png" alt="Seu Avatar" data-ai-hint="person avatar" />
-                  <AvatarFallback>UA</AvatarFallback>
-              </Avatar>
-              <h2 className="text-xl font-bold">Chat</h2>
+             <h2 className="text-xl font-bold">Mensagens</h2>
+            <div className="flex items-center gap-2">
+                <Button size="icon" variant="ghost">
+                    <Users />
+                </Button>
+                <Button size="icon" variant="ghost">
+                    <Plus />
+                </Button>
             </div>
-            <Button size="icon" variant="ghost">
-                <Plus />
-            </Button>
           </div>
           <div className="relative mt-4">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-            <Input placeholder="Buscar conversas..." className="pl-10" />
+            <Input placeholder="Buscar conversas..." className="pl-10 bg-muted" />
           </div>
         </CardHeader>
         <CardContent className="p-0 flex-1 overflow-y-auto">
@@ -107,8 +106,8 @@ export default function ChatPage() {
             <div 
               key={convo.id} 
               className={cn(
-                "flex items-center gap-4 p-4 cursor-pointer hover:bg-accent",
-                selectedConversation?.id === convo.id && 'bg-accent'
+                "flex items-center gap-4 p-4 cursor-pointer hover:bg-muted",
+                selectedConversation?.id === convo.id && 'bg-muted'
               )}
               onClick={() => setSelectedConversation(convo)}
             >
@@ -131,7 +130,7 @@ export default function ChatPage() {
         </CardContent>
       </Card>
       
-      <div className="w-2/3 flex flex-col bg-card rounded-l-none">
+      <div className="w-2/3 flex flex-col rounded-l-none">
         {selectedConversation ? (
           <>
             <header className="flex items-center p-4 border-b">
@@ -160,7 +159,7 @@ export default function ChatPage() {
                 </div>
             </header>
 
-            <main className="flex-1 p-6 overflow-y-auto bg-muted/20">
+            <main className="flex-1 p-6 overflow-y-auto bg-muted/40">
               <div className="flex flex-col gap-4">
                 {selectedConversation.messages.map(msg => (
                   <div key={msg.id} className={cn("flex", msg.sender === 'me' ? 'justify-end' : 'justify-start')}>
@@ -176,17 +175,14 @@ export default function ChatPage() {
               </div>
             </main>
 
-            <footer className="p-4 border-t">
+            <footer className="p-4 border-t bg-background">
               <form onSubmit={handleSendMessage} className="flex items-center gap-4">
-                <Button variant="ghost" size="icon" type="button">
-                  <Smile />
-                </Button>
                 <Button variant="ghost" size="icon" type="button">
                   <Paperclip />
                 </Button>
                 <Input 
                   placeholder="Digite uma mensagem..." 
-                  className="flex-1"
+                  className="flex-1 bg-muted"
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                 />
