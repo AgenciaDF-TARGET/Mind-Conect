@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Search, Plus } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import slugify from "slugify";
 
 const services = [
   {
@@ -63,6 +64,10 @@ const services = [
   },
 ];
 
+const generateSlug = (name: string) => {
+    return slugify(name, { lower: true, strict: true });
+}
+
 export default function MarketplacePage() {
   return (
     <div className="space-y-6 py-6">
@@ -104,7 +109,7 @@ export default function MarketplacePage() {
             <CardFooter className="flex justify-between items-center bg-muted/50 p-4">
               <p className="font-bold">{service.price}</p>
               <Button asChild>
-                <Link href="#">Ver Detalhes</Link>
+                <Link href={`/dashboard/marketplace/${generateSlug(service.title)}`}>Ver Detalhes</Link>
               </Button>
             </CardFooter>
           </Card>
