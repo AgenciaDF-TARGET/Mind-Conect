@@ -1,68 +1,105 @@
 
+'use client';
+
+import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Search, UserPlus } from "lucide-react";
+import { Search, UserPlus, BrainCircuit, Loader2 } from "lucide-react";
 import Link from "next/link";
 import slugify from "slugify";
+import { suggestConnections, SuggestConnectionsInput } from "@/ai/flows/suggest-connection";
 
-const suggestedUsers = [
+type SuggestedUser = {
+  name: string;
+  title: string;
+  avatarUrl: string;
+  fallback: string;
+  reason: string;
+};
+
+const initialSuggestedUsers: SuggestedUser[] = [
   {
     name: "Fernanda Lima",
     title: "Especialista em Marketing Digital",
     avatarUrl: "https://placehold.co/100x100.png",
     fallback: "FL",
-    mutual: 5,
+    reason: "Interesse em comum em Marketing",
   },
   {
     name: "Ricardo Alves",
     title: "Desenvolvedor Full-Stack | React & Node.js",
     avatarUrl: "https://placehold.co/100x100.png",
     fallback: "RA",
-    mutual: 3,
+    reason: "Complementa suas habilidades em desenvolvimento",
   },
   {
     name: "Juliana Moreira",
     title: "Designer UI/UX",
     avatarUrl: "https://placehold.co/100x100.png",
     fallback: "JM",
-    mutual: 8,
-  },
-  {
-    name: "Lucas Martins",
-    title: "Gerente de Projetos",
-    avatarUrl: "https://placehold.co/100x100.png",
-    fallback: "LM",
-    mutual: 2,
-  },
-    {
-    name: "Mariana Costa",
-    title: "Analista de Dados",
-    avatarUrl: "https://placehold.co/100x100.png",
-    fallback: "MC",
-    mutual: 11,
-  },
-  {
-    name: "Pedro Santos",
-    title: "Fundador da Startup X",
-    avatarUrl: "https://placehold.co/100x100.png",
-    fallback: "PS",
-    mutual: 7,
+    reason: "Atua na mesma área de Design",
   },
 ];
+
+const currentUserProfile = {
+    name: 'Usuário Atual',
+    title: 'Desenvolvedor Web',
+    skills: ['React', 'TypeScript', 'Next.js', 'Design Systems']
+};
 
 const generateSlug = (name: string) => {
     return slugify(name, { lower: true, strict: true });
 }
 
 export default function ConnectionsPage() {
+  const [suggestedUsers, setSuggestedUsers] = useState<SuggestedUser[]>(initialSuggestedUsers);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleAiSuggestions = async () => {
+    setIsLoading(true);
+    try {
+        const input: SuggestConnectionsInput = {
+            currentUser: currentUserProfile,
+            existingConnections: suggestedUsers.map(u => u.name),
+        };
+        const result = await suggestConnections(input);
+        
+        const newSuggestions = result.suggestions.map(profile => ({
+            name: profile.name,
+            title: profile.title,
+            avatarUrl: "https://placehold.co/100x100.png",
+            fallback: profile.avatarFallback,
+            reason: profile.reason,
+        }));
+
+        setSuggestedUsers(newSuggestions);
+
+    } catch (error) {
+        console.error("Failed to get AI suggestions:", error);
+        // Optionally, show an error toast to the user
+    } finally {
+        setIsLoading(false);
+    }
+  };
+
   return (
     <div className="space-y-6 py-6">
       <Card>
         <CardHeader>
-           <h1 className="text-2xl font-bold tracking-tight">Gerencie suas Conexões</h1>
+           <div className="flex justify-between items-center">
+             <CardTitle className="text-2xl font-bold tracking-tight">Gerencie suas Conexões</CardTitle>
+             <Button onClick={handleAiSuggestions} disabled={isLoading}>
+                {isLoading ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                    <BrainCircuit className="mr-2 h-4 w-4" />
+                )}
+                Sugerir com IA
+             </Button>
+           </div>
         </CardHeader>
         <CardContent>
             <div className="relative">
@@ -90,7 +127,7 @@ export default function ConnectionsPage() {
                             <h3 className="font-semibold text-lg">{user.name}</h3>
                         </Link>
                         <p className="text-sm text-muted-foreground mb-2">{user.title}</p>
-                        <p className="text-xs text-muted-foreground mb-4">{user.mutual} conexões em comum</p>
+                        <p className="text-xs text-muted-foreground mb-4">{user.reason}</p>
                         <Button className="w-full">
                             <UserPlus className="mr-2 h-4 w-4" />
                             Conectar
