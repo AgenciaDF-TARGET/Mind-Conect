@@ -1,13 +1,15 @@
 
 'use client'
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { getAuth, onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
+import { app } from '@/lib/firebase';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { ThumbsUp, MessageCircle, Share2, ImageIcon, Users, Smile, MapPin, GitCommit, MoreHorizontal, X, Video } from "lucide-react";
+import { ThumbsUp, MessageCircle, Share2, ImageIcon, Users, Smile, MapPin, GitCommit, MoreHorizontal, X, Video, Loader2 } from "lucide-react";
 import Image from "next/image";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -62,16 +64,27 @@ export default function FeedPage() {
   const [newPostContent, setNewPostContent] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [user, setUser] = useState<FirebaseUser | null>(null);
+  const [loading, setLoading] = useState(true);
+  const auth = getAuth(app);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      setLoading(false);
+    });
+    return () => unsubscribe();
+  }, [auth]);
 
   const handlePost = () => {
-    if (newPostContent.trim() === "" && !previewImage) return;
+    if ((newPostContent.trim() === "" && !previewImage) || !user) return;
 
     const newPost = {
       id: Date.now(),
       author: {
-        name: "Usuário Atual",
-        avatarUrl: "https://placehold.co/100x100.png",
-        fallback: "UA",
+        name: user.displayName || "Usuário Anônimo",
+        avatarUrl: user.photoURL || "https://placehold.co/100x100.png",
+        fallback: user.displayName ? user.displayName.substring(0, 2).toUpperCase() : "UA",
       },
       time: "agora mesmo",
       content: newPostContent,
@@ -104,6 +117,16 @@ export default function FeedPage() {
     if(fileInput) fileInput.value = "";
   }
 
+  const userAvatarFallback = user?.displayName ? user.displayName.substring(0, 2).toUpperCase() : "UA";
+
+  if (loading) {
+    return (
+        <div className="flex justify-center items-center h-screen">
+            <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+    );
+  }
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] lg:grid-cols-[280px_1fr_280px] gap-8 py-6">
       
@@ -111,10 +134,10 @@ export default function FeedPage() {
         <Card>
           <CardContent className="p-4 text-center">
             <Avatar className="h-20 w-20 mx-auto mb-4">
-              <AvatarImage src="https://placehold.co/100x100.png" alt="Seu Avatar" data-ai-hint="person avatar" />
-              <AvatarFallback>UA</AvatarFallback>
+              <AvatarImage src={user?.photoURL || "https://placehold.co/100x100.png"} alt="Seu Avatar" data-ai-hint="person avatar" />
+              <AvatarFallback>{userAvatarFallback}</AvatarFallback>
             </Avatar>
-            <h2 className="font-semibold">Usuário Atual</h2>
+            <h2 className="font-semibold">{user?.displayName || "Usuário"}</h2>
             <p className="text-sm text-muted-foreground">Desenvolvedor Web</p>
           </CardContent>
           <CardFooter className="flex flex-col gap-2 p-4 border-t">
@@ -145,8 +168,8 @@ export default function FeedPage() {
           <CardContent className="p-4">
             <div className="flex items-center gap-4">
               <Avatar>
-                <AvatarImage src="https://placehold.co/100x100.png" alt="Seu Avatar" data-ai-hint="person avatar" />
-                <AvatarFallback>UA</AvatarFallback>
+                <AvatarImage src={user?.photoURL || "https://placehold.co/100x100.png"} alt="Seu Avatar" data-ai-hint="person avatar" />
+                <AvatarFallback>{userAvatarFallback}</AvatarFallback>
               </Avatar>
               <button 
                 onClick={() => setIsModalOpen(true)}
@@ -181,11 +204,11 @@ export default function FeedPage() {
             <div className="p-4 space-y-4">
               <div className="flex items-center gap-3">
                 <Avatar>
-                  <AvatarImage src="https://placehold.co/100x100.png" alt="Seu Avatar" data-ai-hint="person avatar" />
-                  <AvatarFallback>UA</AvatarFallback>
+                  <AvatarImage src={user?.photoURL || "https://placehold.co/100x100.png"} alt="Seu Avatar" data-ai-hint="person avatar" />
+                  <AvatarFallback>{userAvatarFallback}</AvatarFallback>
                 </Avatar>
                 <div>
-                  <p className="font-semibold">Usuário Atual</p>
+                  <p className="font-semibold">{user?.displayName || "Usuário"}</p>
                 </div>
               </div>
               
@@ -220,7 +243,7 @@ export default function FeedPage() {
                 </div>
               </div>
 
-              <Button onClick={handlePost} size="lg" className="w-full font-bold" disabled={!newPostContent.trim() && !previewImage}>
+              <Button onClick={handlePost} size="lg" className="w-full font-bold" disabled={!user || (!newPostContent.trim() && !previewImage)}>
                 Postar
               </Button>
             </div>
