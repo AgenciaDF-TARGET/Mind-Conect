@@ -77,7 +77,6 @@ export default function CadastroPage() {
       }
 
     } catch (error: any) {
-      console.error("Erro no cadastro:", error.code);
       let description = "Ocorreu um erro ao criar sua conta.";
       if (error.code === 'auth/email-already-in-use') {
         description = "Este e-mail já está em uso. Tente fazer login ou use um e-mail diferente.";
