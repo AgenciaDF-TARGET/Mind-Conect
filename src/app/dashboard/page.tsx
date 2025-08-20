@@ -15,6 +15,8 @@ import {
 } from "@/components/ui/chart"
 import type { ChartConfig } from "@/components/ui/chart"
 import { useUser } from '@/contexts/user-context';
+import { collection, getDocs } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 
 const emptyData = [
   { month: "Jan", value: 0 },
@@ -49,6 +51,8 @@ export default function DashboardPage() {
   const { user, loading } = useUser();
   const router = useRouter();
   const [isAuthorized, setIsAuthorized] = useState(false);
+  const [totalUsers, setTotalUsers] = useState(0);
+  const [isFetchingStats, setIsFetchingStats] = useState(true);
 
   useEffect(() => {
     if (!loading) {
@@ -61,6 +65,24 @@ export default function DashboardPage() {
       }
     }
   }, [user, loading, router]);
+
+  useEffect(() => {
+    if (isAuthorized) {
+        const fetchStats = async () => {
+            setIsFetchingStats(true);
+            try {
+                const usersCollectionRef = collection(db, "users");
+                const userSnapshot = await getDocs(usersCollectionRef);
+                setTotalUsers(userSnapshot.size);
+            } catch (error) {
+                console.error("Error fetching stats:", error);
+            } finally {
+                setIsFetchingStats(false);
+            }
+        };
+        fetchStats();
+    }
+  }, [isAuthorized]);
 
   if (loading || !isAuthorized) {
     return (
@@ -87,12 +109,18 @@ export default function DashboardPage() {
         </Card>
         <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Novos Membros</CardTitle>
+                <CardTitle className="text-sm font-medium">Total de Membros</CardTitle>
                 <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-                <div className="text-2xl font-bold">+0</div>
-                <p className="text-xs text-muted-foreground">Nenhum novo membro este mês</p>
+                {isFetchingStats ? (
+                    <Loader2 className="h-6 w-6 animate-spin" />
+                ) : (
+                    <>
+                        <div className="text-2xl font-bold">{totalUsers}</div>
+                        <p className="text-xs text-muted-foreground">membros na plataforma</p>
+                    </>
+                )}
             </CardContent>
         </Card>
         <Card>
