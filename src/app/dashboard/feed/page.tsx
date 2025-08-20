@@ -194,7 +194,7 @@ export default function FeedPage() {
 
               {previewImage && (
                 <div className="relative border rounded-lg p-2">
-                  <button onClick={removePreviewImage} className="absolute top-2 right-2 bg-gray-800/70 text-white rounded-full p-1 z-10">
+                  <button onClick={removePreviewImage} className="absolute top-2 right-2 bg-background/50 text-foreground rounded-full p-1 z-10 hover:bg-background/75 transition-colors">
                       <X className="h-4 w-4" />
                   </button>
                   <Image src={previewImage} alt="Pré-visualização" width={500} height={300} className="rounded-md object-contain max-h-60 w-full" />
