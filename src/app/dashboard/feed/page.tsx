@@ -101,10 +101,10 @@ export default function FeedPage() {
     setNewPostContent("");
     setPreviewImage(null);
 
-    let imageUrl = '';
-    let imagePath = '';
-
     try {
+        let imageUrl = '';
+        let imagePath = '';
+
         if (currentPreviewImage) {
             const filePath = `posts/${user.uid}/${Date.now()}`;
             const storageRef = ref(storage, filePath);
