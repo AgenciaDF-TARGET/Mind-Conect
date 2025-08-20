@@ -7,16 +7,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Trash2, UserX, Users, ShieldAlert, UserPlus } from 'lucide-react';
+import { MoreHorizontal, Trash2, UserX, Users, ShieldAlert, UserPlus, Loader2 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useUser } from '@/contexts/user-context';
-import { Loader2 } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { collection, onSnapshot, doc, updateDoc, deleteDoc, getDocs, writeBatch } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import Link from 'next/link';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface ManagedUser {
   id: string;
@@ -30,26 +30,30 @@ interface ManagedUser {
 const ADMIN_EMAIL = 'davi@dftarget.com.br';
 
 export default function UserManagementPage() {
-  const { user, loading } = useUser();
+  const { user, loading: userLoading } = useUser();
   const router = useRouter();
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [users, setUsers] = useState<ManagedUser[]>([]);
+  const [isLoadingUsers, setIsLoadingUsers] = useState(true);
   const { toast } = useToast();
   const [isDeletingAll, setIsDeletingAll] = useState(false);
 
   useEffect(() => {
-    if (loading) return;
+    if (userLoading) return;
 
     if (user?.email === ADMIN_EMAIL) {
       setIsAuthorized(true);
-    } else {
+    } else if (user) {
       router.replace('/dashboard/unauthorized');
+    } else if (!user) {
+      router.replace('/');
     }
-  }, [user, loading, router]);
+  }, [user, userLoading, router]);
 
   useEffect(() => {
     if (!isAuthorized) return;
-
+    
+    setIsLoadingUsers(true);
     const unsubscribe = onSnapshot(collection(db, "users"), (snapshot) => {
         const usersData: ManagedUser[] = snapshot.docs
             .map(doc => ({
@@ -61,10 +65,15 @@ export default function UserManagementPage() {
                 fallback: doc.data().name ? doc.data().name.substring(0, 2) : 'N/A',
             }));
         setUsers(usersData);
+        setIsLoadingUsers(false);
+    }, (error) => {
+        console.error("Failed to fetch users:", error);
+        setIsLoadingUsers(false);
+        toast({ title: "Erro", description: "Não foi possível carregar os usuários.", variant: "destructive" });
     });
     
     return () => unsubscribe();
-  }, [isAuthorized]);
+  }, [isAuthorized, toast]);
 
   const toggleUserStatus = async (userId: string) => {
     const userToUpdate = users.find(u => u.id === userId);
@@ -143,13 +152,41 @@ export default function UserManagementPage() {
     }
   };
 
-  if (loading || !isAuthorized) {
+  if (userLoading || !isAuthorized) {
     return (
       <div className="flex justify-center items-center h-[calc(100vh-theme(spacing.24))]">
         <Loader2 className="h-8 w-8 animate-spin" />
       </div>
     );
   }
+  
+  const UserTableSkeleton = () => (
+     <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Usuário</TableHead>
+            <TableHead>Email</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead><span className="sr-only">Ações</span></TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {[...Array(3)].map((_, i) => (
+            <TableRow key={i}>
+              <TableCell>
+                <div className="flex items-center gap-4">
+                  <Skeleton className="h-10 w-10 rounded-full" />
+                  <Skeleton className="h-4 w-32" />
+                </div>
+              </TableCell>
+              <TableCell><Skeleton className="h-4 w-48" /></TableCell>
+              <TableCell><Skeleton className="h-6 w-20 rounded-full" /></TableCell>
+              <TableCell><Skeleton className="h-8 w-8" /></TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+  );
 
   return (
     <div className="py-6">
@@ -193,7 +230,9 @@ export default function UserManagementPage() {
           </div>
         </CardHeader>
         <CardContent>
-         {users.length > 0 ? ( 
+         {isLoadingUsers ? (
+            <UserTableSkeleton />
+         ) : users.length > 0 ? ( 
           <Table>
             <TableHeader>
               <TableRow>
@@ -278,5 +317,3 @@ export default function UserManagementPage() {
     </div>
   );
 }
-
-    
