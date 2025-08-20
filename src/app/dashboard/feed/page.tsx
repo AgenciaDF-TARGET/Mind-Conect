@@ -51,6 +51,12 @@ interface Post {
   comments: Comment[];
 }
 
+interface PendingPost {
+  id: string;
+  content: string;
+  imagePreviewUrl: string | null;
+}
+
 const ADMIN_EMAIL = 'admin@conectamente.com';
 
 export default function FeedPage() {
@@ -60,7 +66,7 @@ export default function FeedPage() {
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const { user, loading } = useUser();
   const { toast } = useToast();
-  const [isPosting, setIsPosting] = useState(false);
+  const [pendingPosts, setPendingPosts] = useState<PendingPost[]>([]);
   
   const [activeCommentSection, setActiveCommentSection] = useState<string | null>(null);
   const [commentTexts, setCommentTexts] = useState<{[key: string]: string}>({});
@@ -86,17 +92,23 @@ export default function FeedPage() {
   const handlePost = async () => {
     if ((newPostContent.trim() === "" && !previewImage) || !user) return;
 
-    setIsPosting(true);
+    const currentContent = newPostContent;
+    const currentPreviewImage = previewImage;
+    const pendingPostId = `pending_${Date.now()}`;
+
+    setPendingPosts(prev => [...prev, { id: pendingPostId, content: currentContent, imagePreviewUrl: currentPreviewImage }]);
     setIsModalOpen(false);
+    setNewPostContent("");
+    setPreviewImage(null);
 
     let imageUrl = '';
     let imagePath = '';
 
     try {
-        if (previewImage) {
+        if (currentPreviewImage) {
             const filePath = `posts/${user.uid}/${Date.now()}`;
             const storageRef = ref(storage, filePath);
-            const uploadResult = await uploadString(storageRef, previewImage, 'data_url');
+            const uploadResult = await uploadString(storageRef, currentPreviewImage, 'data_url');
             imageUrl = await getDownloadURL(uploadResult.ref);
             imagePath = filePath;
         }
@@ -109,21 +121,18 @@ export default function FeedPage() {
             fallback: user.displayName ? user.displayName.substring(0, 2).toUpperCase() : "UA",
           },
           createdAt: serverTimestamp(),
-          content: newPostContent,
+          content: currentContent,
           imageUrl,
           imagePath,
           likes: [],
           comments: [],
         });
-        
-        setNewPostContent("");
-        setPreviewImage(null);
 
     } catch (error) {
         console.error("Error creating post:", error);
         toast({ title: "Erro", description: "Não foi possível criar a postagem.", variant: "destructive" });
     } finally {
-        setIsPosting(false);
+        setPendingPosts(prev => prev.filter(p => p.id !== pendingPostId));
     }
   };
 
@@ -180,8 +189,8 @@ export default function FeedPage() {
     if (!file) return;
 
     const options = {
-      maxSizeMB: 0.5, // Further reduce file size for faster uploads
-      maxWidthOrHeight: 1080, // Resize to a more reasonable web dimension
+      maxSizeMB: 0.5, // Reduced file size for faster uploads
+      maxWidthOrHeight: 1280, // Standard web dimension
       useWebWorker: true,
     };
 
@@ -379,23 +388,48 @@ export default function FeedPage() {
                 </div>
               </div>
 
-              <Button onClick={handlePost} size="lg" className="w-full font-bold" disabled={isPosting || !user || (!newPostContent.trim() && !previewImage)}>
-                {isPosting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Postar'}
+              <Button onClick={handlePost} size="lg" className="w-full font-bold" disabled={!user || (!newPostContent.trim() && !previewImage)}>
+                Postar
               </Button>
             </div>
           </DialogContent>
         </Dialog>
         
-        {isPosting && (
-             <Card>
-                <CardContent className="p-4 flex items-center gap-4">
-                    <Loader2 className="h-6 w-6 animate-spin" />
-                    <p className="text-muted-foreground">Publicando sua postagem...</p>
+        <div className="space-y-6">
+          {pendingPosts.map(pPost => (
+            <Card key={pPost.id}>
+                <CardHeader>
+                    <div className="flex items-center gap-4">
+                        <Avatar>
+                          <AvatarImage src={user?.photoURL || ""} alt={user?.displayName || ""} data-ai-hint="person avatar"/>
+                          <AvatarFallback>{userAvatarFallback}</AvatarFallback>
+                        </Avatar>
+                        <div>
+                            <p className="font-semibold">{user?.displayName}</p>
+                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                                <span>Publicando...</span>
+                            </div>
+                        </div>
+                    </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <p className="whitespace-pre-wrap">{pPost.content}</p>
+                    {pPost.imagePreviewUrl && (
+                        <div className="rounded-lg overflow-hidden border">
+                            <Image
+                                src={pPost.imagePreviewUrl}
+                                alt="Conteúdo da postagem"
+                                width={600}
+                                height={400}
+                                className="w-full h-auto object-cover opacity-50"
+                            />
+                        </div>
+                    )}
                 </CardContent>
             </Card>
-        )}
+          ))}
 
-        <div className="space-y-6">
           {posts.length > 0 ? posts.map((post) => (
             <Card key={post.id}>
               <CardHeader>
@@ -527,11 +561,13 @@ export default function FeedPage() {
               </CardFooter>
             </Card>
           )) : (
-            <Card className="flex flex-col items-center justify-center py-12 text-center text-muted-foreground">
-                <Newspaper className="h-12 w-12 mb-4" />
-                <h3 className="text-lg font-semibold">O feed está vazio</h3>
-                <p>Crie uma nova publicação para iniciar a conversa.</p>
-            </Card>
+             pendingPosts.length === 0 && (
+                <Card className="flex flex-col items-center justify-center py-12 text-center text-muted-foreground">
+                    <Newspaper className="h-12 w-12 mb-4" />
+                    <h3 className="text-lg font-semibold">O feed está vazio</h3>
+                    <p>Crie uma nova publicação para iniciar a conversa.</p>
+                </Card>
+             )
           )}
         </div>
       </main>
