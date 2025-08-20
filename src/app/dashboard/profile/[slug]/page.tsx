@@ -61,12 +61,15 @@ export default function ProfilePage() {
             // Load extra profile data from localStorage
             const savedProfileDataRaw = localStorage.getItem(`profile_${user.uid}`);
             const savedProfileData = savedProfileDataRaw ? JSON.parse(savedProfileDataRaw) : {};
+            const savedAvatar = localStorage.getItem(`avatar_${user.uid}`);
+            const savedCover = localStorage.getItem(`cover_${user.uid}`);
 
              setProfileData({
                 ...initialProfileData,
                 ...savedProfileData, // Override defaults with saved data
                 name: user.displayName || "Novo Usuário",
-                avatarUrl: user.photoURL || `https://placehold.co/150x150.png`,
+                avatarUrl: savedAvatar || user.photoURL || `https://placehold.co/150x150.png`,
+                coverUrl: savedCover || initialProfileData.coverUrl,
             });
         } else {
             router.push('/');
@@ -191,17 +194,29 @@ export default function ProfilePage() {
   };
   
   const handleSaveCover = async () => {
-    if (!newCoverDataUrl) return;
+    const auth = getAuth();
+    const currentUser = auth.currentUser;
+    if (!newCoverDataUrl || !currentUser) return;
+
     setIsSavingCover(true);
-    // In a real app, you would upload this to a storage service.
-    // For now, we just confirm it locally.
-    await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate upload
-    setNewCoverDataUrl(null);
-    setIsSavingCover(false);
-    toast({
-        title: "Foto de capa salva!",
-        description: "Sua nova foto de capa foi salva (apenas visualização).",
-    });
+    try {
+      await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate processing
+      localStorage.setItem(`cover_${currentUser.uid}`, newCoverDataUrl);
+      setNewCoverDataUrl(null);
+      toast({
+          title: "Foto de capa salva!",
+          description: "Sua nova foto de capa foi salva.",
+      });
+    } catch (error) {
+       console.error("Erro ao salvar a foto de capa:", error);
+        toast({
+            title: "Erro",
+            description: "Não foi possível salvar sua nova foto de capa.",
+            variant: "destructive",
+        });
+    } finally {
+        setIsSavingCover(false);
+    }
   };
 
   if (loading || !profileData) {
