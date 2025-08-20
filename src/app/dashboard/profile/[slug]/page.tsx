@@ -14,6 +14,8 @@ import Link from "next/link";
 import EditProfileModal from './edit-profile-modal';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/contexts/user-context';
+import { Badge } from '@/components/ui/badge';
+
 
 type ProfileData = {
     name: string;
@@ -24,7 +26,7 @@ type ProfileData = {
     location: string;
     about: string;
     recommendations: any[];
-    skills: any[];
+    skills: string[];
 };
 
 const initialProfileData: Omit<ProfileData, 'name' | 'avatarUrl'> = {
@@ -80,7 +82,7 @@ export default function ProfilePage() {
   }, [user, loading, isCurrentUser, slug, router]);
 
 
-  const handleProfileUpdate = async (updatedData: { name: string; title: string; location: string; about: string; }) => {
+  const handleProfileUpdate = async (updatedData: { name: string; title: string; location: string; about: string; skills: string[] }) => {
     const auth = getAuth();
     const currentUser = auth.currentUser;
 
@@ -98,6 +100,7 @@ export default function ProfilePage() {
                 title: updatedData.title,
                 location: updatedData.location,
                 about: updatedData.about,
+                skills: updatedData.skills,
             };
             localStorage.setItem(`profile_${currentUser.uid}`, JSON.stringify(extraData));
 
@@ -133,7 +136,6 @@ export default function ProfilePage() {
       reader.onloadend = () => {
         const dataUrl = reader.result as string;
         setNewCoverDataUrl(dataUrl);
-        setProfileData({ ...profileData, coverUrl: dataUrl });
       };
       reader.readAsDataURL(file);
     }
@@ -146,7 +148,6 @@ export default function ProfilePage() {
       reader.onloadend = () => {
         const dataUrl = reader.result as string;
         setNewAvatarDataUrl(dataUrl);
-        setProfileData({ ...profileData, avatarUrl: dataUrl });
       };
       reader.readAsDataURL(file);
     }
@@ -155,23 +156,18 @@ export default function ProfilePage() {
   const handleSaveAvatar = async () => {
     const auth = getAuth();
     const currentUser = auth.currentUser;
-    if (!newAvatarDataUrl || !currentUser) return;
+    if (!newAvatarDataUrl || !currentUser || !profileData) return;
     
     setIsSavingAvatar(true);
-    // In a real app, you would upload the newAvatarDataUrl to Firebase Storage
-    // and get a download URL. Then, you would call updateProfile with that URL.
-    // For now, we'll simulate this process to avoid the "URL too long" error.
+    // In a real app, this would be uploaded to a service like Firebase Storage
+    // and the URL would be saved. For now, we simulate this with localStorage.
     try {
         await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate upload
-        
-        // This is where you would call `updateProfile` with the *URL from Storage*, not the data URI.
-        // Since we don't have storage yet, we will skip this step to prevent the error.
-        // Example: await updateProfile(currentUser, { photoURL: downloadURL });
 
-        // For now, we'll persist the data URL in localStorage to reflect changes across the app visually.
         localStorage.setItem(`avatar_${currentUser.uid}`, newAvatarDataUrl);
 
-        // We also need to update the user object in our context
+        setProfileData({ ...profileData, avatarUrl: newAvatarDataUrl });
+
         const updatedUser = { ...currentUser, photoURL: newAvatarDataUrl } as any;
         setUser(updatedUser);
 
@@ -196,12 +192,13 @@ export default function ProfilePage() {
   const handleSaveCover = async () => {
     const auth = getAuth();
     const currentUser = auth.currentUser;
-    if (!newCoverDataUrl || !currentUser) return;
+    if (!newCoverDataUrl || !currentUser || !profileData) return;
 
     setIsSavingCover(true);
     try {
       await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate processing
       localStorage.setItem(`cover_${currentUser.uid}`, newCoverDataUrl);
+      setProfileData({ ...profileData, coverUrl: newCoverDataUrl });
       setNewCoverDataUrl(null);
       toast({
           title: "Foto de capa salva!",
@@ -233,7 +230,7 @@ export default function ProfilePage() {
     <div className="space-y-6 py-6">
       <Card className="overflow-hidden">
         <div className="relative bg-muted">
-            <Image src={profileData.coverUrl} alt="Foto de capa" width={800} height={200} className="w-full h-32 md:h-48 object-cover" data-ai-hint="abstract background" />
+            <Image src={newCoverDataUrl || profileData.coverUrl} alt="Foto de capa" width={800} height={200} className="w-full h-32 md:h-48 object-cover" data-ai-hint="abstract background" />
              {isCurrentUser && (
               <>
                 <input type="file" id="cover-upload" className="hidden" accept="image/*" onChange={handleCoverImageChange} />
@@ -253,7 +250,7 @@ export default function ProfilePage() {
             <div className="absolute -bottom-16 left-6">
               <div className="relative">
                 <Avatar className="h-32 w-32 border-4 border-background">
-                    <AvatarImage src={profileData.avatarUrl} alt={profileData.name} data-ai-hint="person avatar" />
+                    <AvatarImage src={newAvatarDataUrl || profileData.avatarUrl} alt={profileData.name} data-ai-hint="person avatar" />
                     <AvatarFallback>{profileAvatarFallback}</AvatarFallback>
                 </Avatar>
                 {isCurrentUser && (
@@ -306,19 +303,15 @@ export default function ProfilePage() {
        <Card>
         <CardHeader className="flex flex-row justify-between items-center">
             <CardTitle>Competências</CardTitle>
-             {isCurrentUser && <Button variant="ghost" size="icon"><Plus /></Button>}
+             {isCurrentUser && <Button variant="ghost" size="icon" onClick={() => setIsModalOpen(true)}><Plus /></Button>}
         </CardHeader>
-        <CardContent className="space-y-4">
-            {profileData.skills.length > 0 ? profileData.skills.map(skill => (
-                <div key={skill.name} className="flex items-center justify-between">
-                    <div>
-                        <p className="font-semibold">{skill.name}</p>
-                        <p className="text-sm text-muted-foreground">{skill.endorsements} recomendações</p>
-                    </div>
-                   {!isCurrentUser && <Button variant="outline" size="sm"><ThumbsUp className="mr-2" /> Recomendar</Button>}
-                </div>
+        <CardContent className="flex flex-wrap gap-2">
+            {profileData.skills && profileData.skills.length > 0 ? profileData.skills.map((skill, index) => (
+               <Badge key={index} variant="secondary" className="text-base">
+                 {skill}
+               </Badge>
             )) : (
-                 <p className="text-muted-foreground text-center py-4">Adicione suas competências para que outros possam te encontrar.</p>
+                 <p className="text-muted-foreground text-center py-4 w-full">Adicione suas competências para que outros possam te encontrar.</p>
             )}
         </CardContent>
       </Card>
@@ -357,6 +350,7 @@ export default function ProfilePage() {
                 title: profileData.title,
                 location: profileData.location,
                 about: profileData.about,
+                skills: profileData.skills || [],
             }}
           />
       )}
