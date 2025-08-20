@@ -63,9 +63,12 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-100 dark:bg-gray-900 p-4">
-      <div className="absolute inset-0 -z-10 h-full w-full bg-background bg-[linear-gradient(to_right,#f0f0f0_1px,transparent_1px),linear-gradient(to_bottom,#f0f0f0_1px,transparent_1px)] bg-[size:6rem_4rem] dark:bg-[linear-gradient(to_right,#1e1e1e_1px,transparent_1px),linear-gradient(to_bottom,#1e1e1e_1px,transparent_1px)]"></div>
-      <Card className="w-full max-w-md shadow-2xl">
+    <div 
+      className="flex min-h-screen items-center justify-center p-4 bg-cover bg-center"
+      style={{ backgroundImage: "url('https://img.freepik.com/free-vector/worldwide-connection-background-illustration-vector_53876-61768.jpg?t=st=1755727331~exp=1755730931~hmac=13029aa5e5a7828d060ddcdd3e203581c404a8e9d58f81f6903017ea9ab1840c&w=1060')" }}
+    >
+      <div className="absolute inset-0 bg-black/60 -z-10"></div>
+      <Card className="w-full max-w-md shadow-2xl z-10 bg-background/90 backdrop-blur-sm">
         <CardHeader className="space-y-1 text-center">
           <CardTitle className="text-2xl font-bold">ConectaMente</CardTitle>
           <CardDescription>Insira suas credenciais para acessar o painel</CardDescription>
