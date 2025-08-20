@@ -7,14 +7,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Trash2, UserX, Users } from 'lucide-react';
+import { MoreHorizontal, Trash2, UserX, Users, ShieldAlert } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useUser } from '@/contexts/user-context';
 import { Loader2 } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
-import { collection, onSnapshot, doc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { collection, onSnapshot, doc, updateDoc, deleteDoc, getDocs, writeBatch } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
 interface ManagedUser {
@@ -34,6 +34,7 @@ export default function UserManagementPage() {
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [users, setUsers] = useState<ManagedUser[]>([]);
   const { toast } = useToast();
+  const [isDeletingAll, setIsDeletingAll] = useState(false);
 
   useEffect(() => {
     if (!loading) {
@@ -99,6 +100,44 @@ export default function UserManagementPage() {
         toast({ title: "Erro", description: "Não foi possível excluir o usuário.", variant: "destructive" });
     }
   };
+  
+  const deleteAllUsers = async () => {
+    setIsDeletingAll(true);
+    try {
+      const usersCollectionRef = collection(db, "users");
+      const querySnapshot = await getDocs(usersCollectionRef);
+      const batch = writeBatch(db);
+      let nonAdminUsers = 0;
+
+      querySnapshot.forEach((doc) => {
+        if (doc.data().email !== ADMIN_EMAIL) {
+          batch.delete(doc.ref);
+          nonAdminUsers++;
+        }
+      });
+      
+      if (nonAdminUsers === 0) {
+        toast({
+            title: "Nenhum usuário para excluir",
+            description: "Não há usuários (exceto o administrador) para serem excluídos.",
+        });
+        return;
+      }
+
+      await batch.commit();
+
+      toast({
+        title: "Sucesso!",
+        description: `${nonAdminUsers} usuário(s) foram excluídos da base de dados.`,
+      });
+
+    } catch(error) {
+       console.error("Error deleting all users:", error);
+       toast({ title: "Erro", description: "Não foi possível excluir todos os usuários.", variant: "destructive" });
+    } finally {
+        setIsDeletingAll(false);
+    }
+  };
 
   if (loading || !isAuthorized) {
     return (
@@ -112,11 +151,37 @@ export default function UserManagementPage() {
     <div className="py-6">
       <Card>
         <CardHeader>
-          <CardTitle>Gerenciamento de Usuários</CardTitle>
-          <CardDescription>Visualize, bloqueie e exclua usuários da plataforma.</CardDescription>
+          <div className="flex justify-between items-center">
+            <div>
+              <CardTitle>Gerenciamento de Usuários</CardTitle>
+              <CardDescription>Visualize, bloqueie e exclua usuários da plataforma.</CardDescription>
+            </div>
+             <AlertDialog>
+                <AlertDialogTrigger asChild>
+                    <Button variant="destructive" disabled={isDeletingAll}>
+                        {isDeletingAll ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                        Excluir Todos os Usuários
+                    </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                    <AlertDialogTitle className="flex items-center gap-2"><ShieldAlert className="h-6 w-6 text-destructive" />Ação Irreversível</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        Você tem certeza que deseja excluir TODOS os usuários (exceto a conta de administrador)? Esta ação removerá todos os dados de perfil do banco de dados e não pode ser desfeita.
+                    </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction onClick={deleteAllUsers} className="bg-destructive hover:bg-destructive/90">
+                        Sim, excluir todos
+                    </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+          </div>
         </CardHeader>
         <CardContent>
-         {users.length > 0 ? (
+         {users.length > 1 ? ( // Check for more than just the admin
           <Table>
             <TableHeader>
               <TableRow>
@@ -149,7 +214,7 @@ export default function UserManagementPage() {
                   <TableCell>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button aria-haspopup="true" size="icon" variant="ghost">
+                        <Button aria-haspopup="true" size="icon" variant="ghost" disabled={u.email === ADMIN_EMAIL}>
                           <MoreHorizontal className="h-4 w-4" />
                           <span className="sr-only">Toggle menu</span>
                         </Button>
@@ -162,7 +227,7 @@ export default function UserManagementPage() {
                         </DropdownMenuItem>
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
-                             <DropdownMenuItem onSelect={(e) => e.preventDefault()} disabled={u.email === ADMIN_EMAIL}>
+                             <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
                                <Trash2 className="mr-2 h-4 w-4 text-destructive" />
                                <span className="text-destructive">Excluir</span>
                             </DropdownMenuItem>
