@@ -37,6 +37,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton';
 import { UserProvider, useUser } from '@/contexts/user-context';
+import { Logo } from '@/components/logo';
 
 const ADMIN_EMAIL = 'davi@dftarget.com.br';
 
@@ -89,18 +90,17 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
-      <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b border-primary/20 bg-primary text-primary-foreground px-4 md:px-6">
+      <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b border-border bg-background px-4 md:px-6">
         <div className="flex items-center gap-2 md:gap-6">
-           <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
-                <Home className="h-6 w-6" />
-                <span className="hidden text-lg md:block">ConectaMente</span>
+           <Link href="/dashboard/feed" className="flex items-center gap-2 font-semibold">
+                <Logo className="h-8 text-primary" />
             </Link>
           <div className="relative flex-1">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-primary-foreground/70" />
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               type="search"
               placeholder="Pesquisar..."
-              className="pl-8 w-full sm:w-[300px] md:w-[200px] lg:w-[300px] bg-primary-foreground/20 text-primary-foreground placeholder:text-primary-foreground/70 border-0 focus-visible:ring-primary-foreground"
+              className="pl-8 w-full sm:w-[300px] md:w-[200px] lg:w-[300px] bg-muted"
             />
           </div>
         </div>
@@ -111,8 +111,8 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex flex-col items-center justify-center gap-1 w-20 h-16 text-primary-foreground/70 transition-colors hover:text-primary-foreground",
-                  isActive(item.href) && "text-primary-foreground border-b-2 border-primary-foreground font-semibold"
+                  "flex flex-col items-center justify-center gap-1 w-20 h-16 text-muted-foreground transition-colors hover:text-foreground",
+                  isActive(item.href) && "text-primary border-b-2 border-primary font-semibold"
                 )}
               >
                 <item.icon className="h-5 w-5" />
@@ -122,25 +122,25 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         </nav>
         
         <div className="flex items-center gap-4 ml-auto md:ml-0">
-           <Button variant="ghost" size="icon" className="rounded-full hidden md:flex hover:bg-primary-foreground/20">
+           <Button variant="ghost" size="icon" className="rounded-full hidden md:flex">
             <Bell className="h-5 w-5" />
             <span className="sr-only">Notificações</span>
           </Button>
-           <Button variant="ghost" size="icon" className="rounded-full md:hidden hover:bg-primary-foreground/20">
+           <Button variant="ghost" size="icon" className="rounded-full md:hidden">
             <MessageSquare className="h-5 w-5" />
             <span className="sr-only">Chat</span>
           </Button>
           
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="relative h-9 w-auto gap-2 px-0 md:px-2 rounded-full hover:bg-primary-foreground/20 focus-visible:ring-offset-primary focus-visible:ring-primary-foreground">
-                  <Avatar className="h-8 w-8 border-2 border-primary-foreground/50">
+                <Button variant="ghost" className="relative h-9 w-auto gap-2 px-0 md:px-2 rounded-full">
+                  <Avatar className="h-8 w-8 border">
                     <AvatarImage src={user?.photoURL || "https://placehold.co/100x100.png"} alt="@usuario" data-ai-hint="person avatar" />
                     <AvatarFallback>{userAvatarFallback}</AvatarFallback>
                   </Avatar>
                   <div className="hidden md:flex flex-col items-center">
                     <span className='text-sm font-medium'>Eu</span>
-                    <ChevronDown className="h-4 w-4" />
+                    <ChevronDown className="h-4 w-4 text-muted-foreground" />
                   </div>
                 </Button>
               </DropdownMenuTrigger>

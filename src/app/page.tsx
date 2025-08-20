@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
+import { Logo } from '@/components/logo';
 
 const formSchema = z.object({
   email: z.string().email({ message: "Por favor, insira um e-mail válido." }),
@@ -69,8 +70,8 @@ export default function LoginPage() {
     >
       <div className="absolute inset-0 bg-black/60 -z-10"></div>
       <Card className="w-full max-w-md shadow-2xl z-10 bg-background/90 backdrop-blur-sm">
-        <CardHeader className="space-y-1 text-center">
-          <CardTitle className="text-2xl font-bold">ConectaMente</CardTitle>
+        <CardHeader className="space-y-2 text-center">
+          <Logo className="h-12 text-primary mx-auto" />
           <CardDescription>Insira suas credenciais para acessar o painel</CardDescription>
         </CardHeader>
         <CardContent>

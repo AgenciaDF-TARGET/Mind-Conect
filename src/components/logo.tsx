@@ -1,34 +1,23 @@
-import Link from 'next/link'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { cn } from "@/lib/utils";
 
-export default function LoginPage() {
+export function Logo({ className }: { className?: string }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-100 dark:bg-gray-900 p-4">
-      <div className="absolute inset-0 -z-10 h-full w-full bg-background bg-[linear-gradient(to_right,#f0f0f0_1px,transparent_1px),linear-gradient(to_bottom,#f0f0f0_1px,transparent_1px)] bg-[size:6rem_4rem] dark:bg-[linear-gradient(to_right,#1e1e1e_1px,transparent_1px),linear-gradient(to_bottom,#1e1e1e_1px,transparent_1px)]"></div>
-      <Card className="w-full max-w-md shadow-2xl">
-        <CardHeader className="space-y-1 text-center">
-          <CardTitle className="text-2xl font-bold">Bem-vindo</CardTitle>
-          <CardDescription>Insira suas credenciais para acessar o painel</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">E-mail</Label>
-              <Input id="email" type="email" placeholder="nome@exemplo.com" required />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Senha</Label>
-              <Input id="password" type="password" required />
-            </div>
-            <Button type="submit" className="w-full" asChild>
-                <Link href="/dashboard">Entrar</Link>
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  )
+    <svg
+      className={cn("w-auto h-8", className)}
+      viewBox="0 0 350 60"
+      fill="currentColor"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path d="M60.8,2.2C51.2,2.2,42.4,5.9,36,12.3C29.6,5.9,20.8,2.2,11.2,2.2C5,2.2,0,7.2,0,13.4v28.8c0,4.4,3.6,8,8,8h6.4c4.4,0,8-3.6,8-8V29.9c0-2.6-2.1-4.8-4.8-4.8s-4.8,2.1-4.8,4.8v-5.2c0-2.6,2.1-4.8,4.8-4.8c4.9,0,8.8,3.9,8.8,8.8v12.4c0,4.4,3.6,8,8,8h6.4c4.4,0,8-3.6,8-8V13.4C72,7.2,67,2.2,60.8,2.2z M57.6,33.9c0,2.6-2.1,4.8-4.8,4.8s-4.8-2.1-4.8-4.8V21.5c0-4.9-3.9-8.8-8.8-8.8s-8.8,3.9-8.8,8.8c0,0,0,0,0,0v5.2c0-2.6-2.1-4.8-4.8-4.8s-4.8,2.1-4.8,4.8v12.4c0,2.6-2.1,4.8-4.8,4.8s-4.8-2.1-4.8-4.8V13.4c0-2.6,2.1-4.8,4.8-4.8s4.8,2.1,4.8,4.8v0c3.5-5.9,9.8-9.8,17.2-9.8c7.4,0,13.6,3.8,17.2,9.8v0c2.6,0,4.8,2.1,4.8,4.8V33.9z" />
+      <path d="M84.3,50.1h8.7V12.1h-8.7V50.1z" />
+      <path d="M103.1,12.1v38h8.7v-26l12.4,26h9.1V12.1h-8.7v26l-12.4-26H103.1z" />
+      <path d="M145.9,50.1h8.7V12.1h-8.7V50.1z" />
+      <path d="M165.1,19.3v-7.2h28.7v7.2h-10.1v30.8h-8.7V19.3H165.1z" />
+      <path d="M211.5,41.5c-4.9,0-8.8-3.9-8.8-8.8s3.9-8.8,8.8-8.8s8.8,3.9,8.8,8.8S216.4,41.5,211.5,41.5z M211.5,26.1c-3.7,0-6.7,3-6.7,6.7s3,6.7,6.7,6.7s6.7-3,6.7-6.7S215.2,26.1,211.5,26.1z" />
+      <path d="M232.9,50.1h8.7V34c0-4.9,3.9-8.8,8.8-8.8s8.8,3.9,8.8,8.8v16.1h8.7V34c0-9.7-7.9-17.6-17.6-17.6s-17.6,7.9-17.6,17.6V50.1z" />
+      <path d="M276.9,50.1h8.7V12.1h-8.7V50.1z" />
+      <path d="M296.1,19.3v-7.2h28.7v7.2h-10.1v30.8h-8.7V19.3H296.1z" />
+      <path d="M333.6,50.1h8.7V37.7l12.4,12.4h9.1V12.1h-8.7v12.4L342.7,12.1h-9.1V50.1z" />
+    </svg>
+  );
 }
