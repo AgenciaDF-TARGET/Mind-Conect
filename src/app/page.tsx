@@ -7,7 +7,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { doc, setDoc } from "firebase/firestore"; 
+import { doc, setDoc, getDoc } from "firebase/firestore"; 
 import { app, db } from '@/lib/firebase';
 
 import { Button } from '@/components/ui/button';
@@ -38,6 +38,48 @@ export default function LoginPage() {
   });
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
+    // Proactively create admin user if it doesn't exist
+    if (values.email === ADMIN_EMAIL && values.password.length >= 6) {
+      try {
+        const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
+        const user = userCredential.user;
+        await updateProfile(user, { 
+          displayName: "Administrador",
+          photoURL: `https://placehold.co/150x150.png`,
+        });
+
+        await setDoc(doc(db, "users", user.uid), {
+            name: "Administrador",
+            email: values.email,
+            title: "Administrador da Plataforma",
+            location: "Brasil",
+            about: "Responsável pela administração da plataforma ConectaMente.",
+            skills: ["Gerenciamento", "Firebase", "React", "Next.js"],
+            connections: [],
+            coverUrl: "https://placehold.co/800x200.png",
+            avatarUrl: `https://placehold.co/150x150.png`,
+            status: 'Active',
+        });
+        
+        toast({
+          title: "Conta de Admin Criada!",
+          description: "A conta de administrador foi criada com sucesso.",
+        });
+
+      } catch (error: any) {
+        // If user already exists, we ignore the error and proceed to login
+        if (error.code !== 'auth/email-already-in-use') {
+          toast({
+            title: "Erro na criação do Admin",
+            description: "Não foi possível criar a conta de administrador.",
+            variant: "destructive",
+          });
+          return;
+        }
+      }
+    }
+
+    // Proceed with login attempt
     try {
       const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
       toast({
@@ -50,50 +92,6 @@ export default function LoginPage() {
         router.push('/dashboard/feed');
       }
     } catch (error: any) {
-      // Logic to auto-create admin user if it doesn't exist
-      if (
-        (error.code === 'auth/user-not-found') &&
-        values.email === ADMIN_EMAIL &&
-        values.password.length >= 6
-      ) {
-        try {
-          const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
-          const user = userCredential.user;
-          await updateProfile(user, { 
-            displayName: "Administrador",
-            photoURL: `https://placehold.co/150x150.png`,
-          });
-
-          await setDoc(doc(db, "users", user.uid), {
-              name: "Administrador",
-              email: values.email,
-              title: "Administrador da Plataforma",
-              location: "Brasil",
-              about: "Responsável pela administração da plataforma ConectaMente.",
-              skills: ["Gerenciamento", "Firebase", "React", "Next.js"],
-              connections: [],
-              coverUrl: "https://placehold.co/800x200.png",
-              avatarUrl: `https://placehold.co/150x150.png`,
-              status: 'Active',
-          });
-
-          toast({
-            title: "Conta de Administrador Criada!",
-            description: "A conta de administrador foi criada e você foi logado com sucesso.",
-          });
-          router.push('/dashboard');
-          return;
-        } catch (creationError: any) {
-           toast({
-            title: "Erro no Login",
-            description: "E-mail ou senha inválidos.",
-            variant: "destructive",
-          });
-          return;
-        }
-      }
-      
-      // Handle general login errors
       console.error("Erro no login:", error);
       let description = "Ocorreu um erro desconhecido. Tente novamente.";
       if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
