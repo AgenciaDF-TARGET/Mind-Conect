@@ -54,6 +54,8 @@ export default function UserManagementPage() {
       return;
     }
     
+    // At this point, user is authenticated and authorized. Start fetching users.
+    setIsLoadingUsers(true);
     const unsubscribe = onSnapshot(collection(db, "users"), (snapshot) => {
         const usersData: ManagedUser[] = snapshot.docs
             .map(doc => ({
