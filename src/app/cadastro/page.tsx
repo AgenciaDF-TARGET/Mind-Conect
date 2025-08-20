@@ -42,11 +42,12 @@ export default function CadastroPage() {
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     try {
+      // 1. Create user in Firebase Auth
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const user = userCredential.user;
       
-      // First, create the user profile document in Firestore.
-      // Using setDoc with merge:true is safe for creation.
+      // 2. Create the user profile document in Firestore immediately
+      // This ensures the document exists before any potential reads or updates.
       await setDoc(doc(db, "users", user.uid), {
           name: values.name,
           email: values.email,
@@ -57,9 +58,9 @@ export default function CadastroPage() {
           connections: [],
           coverUrl: "https://placehold.co/800x200.png",
           avatarUrl: `https://placehold.co/150x150.png`,
-      }, { merge: true });
+      });
 
-      // Then, update the auth profile.
+      // 3. Update the auth profile with display name and photo
       await updateProfile(user, {
           displayName: values.name,
           photoURL: `https://placehold.co/150x150.png`,
@@ -70,7 +71,7 @@ export default function CadastroPage() {
         description: "Sua conta foi criada com sucesso.",
       });
 
-      // Finally, redirect the user.
+      // 4. Finally, redirect the user
       if (user.email === ADMIN_EMAIL) {
         router.push('/dashboard');
       } else {
