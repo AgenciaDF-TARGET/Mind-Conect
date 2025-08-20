@@ -1,59 +1,211 @@
 
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Search, Send, Paperclip, Mic, Phone, Video, MoreVertical, Smile, Plus, Users, MessageSquare } from 'lucide-react'
+import { Search, Send, Paperclip, Mic, Phone, Video, MoreVertical, MessageSquare, Plus, Users, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import Link from 'next/link'
+import { useUser } from '@/contexts/user-context';
+import { db } from '@/lib/firebase';
+import {
+  collection,
+  query,
+  where,
+  getDocs,
+  doc,
+  getDoc,
+  addDoc,
+  serverTimestamp,
+  orderBy,
+  onSnapshot,
+  setDoc,
+  documentId,
+} from 'firebase/firestore';
+import { formatDistanceToNow } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
-const initialConversations: any[] = [];
 
 type Conversation = {
-    id: number;
+    id: string; // chatRoomId
     name: string;
     avatarUrl: string;
     fallback: string;
     lastMessage: string;
     time: string;
-    online: boolean;
-    messages: {
-        id: string;
-        text: string;
-        sender: 'me' | 'other';
-        time: string;
-    }[];
+    online: boolean; // This will be static for now
+    otherUserId: string;
+}
+
+type Message = {
+    id: string;
+    text: string;
+    senderId: string;
+    createdAt: any;
 }
 
 export default function ChatPage() {
-  const [conversations, setConversations] = useState<Conversation[]>(initialConversations);
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { user, profile } = useUser();
+  const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [message, setMessage] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const handleSendMessage = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (message.trim() && selectedConversation) {
-        const newMessage = {
-            id: `m${Date.now()}`,
-            text: message,
-            sender: 'me' as const,
-            time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-        };
-
-        const updatedConversations = conversations.map(convo => 
-            convo.id === selectedConversation.id 
-            ? { ...convo, messages: [...convo.messages, newMessage], lastMessage: message, time: newMessage.time }
-            : convo
-        );
-        
-        setConversations(updatedConversations);
-        const updatedSelected = updatedConversations.find(c => c.id === selectedConversation.id);
-        setSelectedConversation(updatedSelected || null);
-        setMessage('');
+  // Effect to handle pre-selecting a user from query param
+  useEffect(() => {
+    const userId = searchParams.get('userId');
+    if (userId && user && conversations.length > 0) {
+      const existingConvo = conversations.find(c => c.otherUserId === userId);
+      if (existingConvo) {
+        setSelectedConversation(existingConvo);
+      } else {
+        // Create a new conversation
+        handleCreateConversation(userId);
+      }
+      // Clean up URL
+      router.replace('/dashboard/chat');
     }
+  }, [searchParams, user, conversations, router]);
+
+
+  // Effect to load user's conversations
+  useEffect(() => {
+    if (!user) return;
+
+    setIsLoading(true);
+    const chatRoomsRef = collection(db, 'chatRooms');
+    const q = query(chatRoomsRef, where('participants', 'array-contains', user.uid));
+
+    const unsubscribe = onSnapshot(q, async (querySnapshot) => {
+      const convos: Conversation[] = [];
+      const userIds: string[] = [];
+
+      querySnapshot.forEach(doc => {
+          const data = doc.data();
+          const otherUserId = data.participants.find((p: string) => p !== user.uid);
+          if(otherUserId) userIds.push(otherUserId);
+      });
+
+      if (userIds.length > 0) {
+        const usersRef = collection(db, "users");
+        const usersQuery = query(usersRef, where(documentId(), 'in', userIds));
+        const usersSnapshot = await getDocs(usersQuery);
+        const usersData = new Map(usersSnapshot.docs.map(doc => [doc.id, doc.data()]));
+
+        querySnapshot.forEach(doc => {
+            const data = doc.data();
+            const otherUserId = data.participants.find((p: string) => p !== user.uid);
+            const otherUserData = usersData.get(otherUserId);
+            if (otherUserData) {
+                convos.push({
+                    id: doc.id,
+                    otherUserId: otherUserId,
+                    name: otherUserData.name,
+                    avatarUrl: otherUserData.avatarUrl,
+                    fallback: otherUserData.name.substring(0, 2),
+                    lastMessage: data.lastMessage?.text || "Nenhuma mensagem ainda.",
+                    time: data.lastMessage?.createdAt ? formatDistanceToNow(data.lastMessage.createdAt.toDate(), { locale: ptBR, addSuffix: true }) : '',
+                    online: false, // Placeholder
+                });
+            }
+        });
+      }
+
+      setConversations(convos);
+      setIsLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [user]);
+
+  // Effect to load messages for selected conversation
+  useEffect(() => {
+    if (!selectedConversation) {
+      setMessages([]);
+      return;
+    };
+
+    const messagesRef = collection(db, 'chatRooms', selectedConversation.id, 'messages');
+    const q = query(messagesRef, orderBy('createdAt', 'asc'));
+
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const msgs: Message[] = [];
+      querySnapshot.forEach(doc => {
+        msgs.push({ id: doc.id, ...doc.data() } as Message);
+      });
+      setMessages(msgs);
+    });
+
+    return () => unsubscribe();
+  }, [selectedConversation]);
+  
+  // Effect to scroll to bottom of messages
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+
+  const handleCreateConversation = async (otherUserId: string) => {
+      if (!user) return;
+      const chatRoomId = [user.uid, otherUserId].sort().join('_');
+      const chatRoomRef = doc(db, 'chatRooms', chatRoomId);
+      
+      const docSnap = await getDoc(chatRoomRef);
+
+      if (!docSnap.exists()) {
+          await setDoc(chatRoomRef, {
+              participants: [user.uid, otherUserId],
+              createdAt: serverTimestamp(),
+          });
+      }
+      
+      const otherUserDoc = await getDoc(doc(db, "users", otherUserId));
+      if(otherUserDoc.exists()) {
+        const otherUserData = otherUserDoc.data();
+         const newConvo: Conversation = {
+            id: chatRoomId,
+            otherUserId: otherUserId,
+            name: otherUserData.name,
+            avatarUrl: otherUserData.avatarUrl,
+            fallback: otherUserData.name.substring(0, 2),
+            lastMessage: "Inicie a conversa!",
+            time: 'agora',
+            online: false,
+        };
+        // Avoid adding duplicates
+        if (!conversations.some(c => c.id === newConvo.id)) {
+            setConversations(prev => [newConvo, ...prev]);
+        }
+        setSelectedConversation(newConvo);
+      }
+  };
+
+
+  const handleSendMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!message.trim() || !selectedConversation || !user) return;
+
+    const messagesRef = collection(db, 'chatRooms', selectedConversation.id, 'messages');
+    const chatRoomRef = doc(db, 'chatRooms', selectedConversation.id);
+
+    const newMessage = {
+        text: message,
+        senderId: user.uid,
+        createdAt: serverTimestamp(),
+    };
+    
+    await addDoc(messagesRef, newMessage);
+    await setDoc(chatRoomRef, { lastMessage: {text: message, createdAt: serverTimestamp()} }, { merge: true });
+
+    setMessage('');
   }
 
   return (
@@ -77,7 +229,11 @@ export default function ChatPage() {
           </div>
         </CardHeader>
         <CardContent className="p-0 flex-1 overflow-y-auto">
-          {conversations.length > 0 ? conversations.map(convo => (
+          {isLoading ? (
+            <div className="flex justify-center items-center h-full">
+                <Loader2 className="h-6 w-6 animate-spin" />
+            </div>
+          ) : conversations.length > 0 ? conversations.map(convo => (
             <div 
               key={convo.id} 
               className={cn(
@@ -142,17 +298,20 @@ export default function ChatPage() {
 
             <main className="flex-1 p-6 overflow-y-auto bg-muted/40">
               <div className="flex flex-col gap-4">
-                {selectedConversation.messages.map(msg => (
-                  <div key={msg.id} className={cn("flex", msg.sender === 'me' ? 'justify-end' : 'justify-start')}>
+                {messages.map(msg => (
+                  <div key={msg.id} className={cn("flex", msg.senderId === user?.uid ? 'justify-end' : 'justify-start')}>
                     <div className={cn(
                       "max-w-xs md:max-w-md lg:max-w-lg rounded-lg px-4 py-2",
-                      msg.sender === 'me' ? 'bg-primary text-primary-foreground' : 'bg-background'
+                      msg.senderId === user?.uid ? 'bg-primary text-primary-foreground' : 'bg-background'
                     )}>
                       <p>{msg.text}</p>
-                      <p className="text-xs text-right mt-1 opacity-70">{msg.time}</p>
+                      <p className="text-xs text-right mt-1 opacity-70">
+                        {msg.createdAt ? new Date(msg.createdAt.toDate()).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : ''}
+                      </p>
                     </div>
                   </div>
                 ))}
+                 <div ref={messagesEndRef} />
               </div>
             </main>
 

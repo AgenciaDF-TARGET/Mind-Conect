@@ -1,37 +1,105 @@
 
+'use client';
+
+import { useEffect, useState } from 'react';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CheckCircle, MessageSquare } from "lucide-react";
+import { CheckCircle, MessageSquare, Loader2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { Skeleton } from '@/components/ui/skeleton';
 
-
-// In a real app, you would fetch this data based on the slug
-const serviceData = {
-  title: "Consultoria de Marketing Digital",
-  partner: "Fernanda Lima",
-  partnerTitle: "Especialista em Marketing Digital",
-  partnerAvatarUrl: "https://placehold.co/100x100.png",
-  price: "A partir de R$ 500",
-  imageUrl: "https://placehold.co/1200x600.png",
-  imageHint: "marketing strategy",
-  category: "Marketing",
-  description: "Alavanque seu negócio com estratégias personalizadas de marketing digital. Nossa consultoria abrange desde a otimização de SEO e gestão de mídias sociais até a criação de campanhas de performance que geram resultados mensuráveis. Ideal para empresas que buscam aumentar sua visibilidade online, gerar leads qualificados e impulsionar as vendas.",
-  whatYouGet: [
-    "Análise completa da sua presença online atual",
-    "Plano de ação detalhado com metas e KPIs",
-    "Relatórios mensais de progresso",
-    "Sessões de mentoria quinzenais",
-    "Otimização de SEO on-page e off-page",
-    "Estratégia de conteúdo para blog e redes sociais",
-  ],
+type ServiceData = {
+  title: string;
+  partner: string;
+  partnerId: string;
+  partnerTitle: string; // This might need to be fetched separately
+  partnerAvatarUrl: string; // This might need to be fetched separately
+  price: string;
+  imageUrl: string;
+  imageHint: string;
+  category: string;
+  description: string;
+  whatYouGet: string[]; // This might need to be a simple string if not stored as an array
 };
 
 export default function ServiceDetailPage({ params }: { params: { slug: string } }) {
-  // You can use the slug to fetch the correct service data
-  // For now, we'll use the mocked data.
+  const [serviceData, setServiceData] = useState<ServiceData | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    if (params.slug) {
+      const fetchService = async () => {
+        setIsLoading(true);
+        const serviceDocRef = doc(db, "services", params.slug);
+        const serviceDoc = await getDoc(serviceDocRef);
+
+        if (serviceDoc.exists()) {
+          const data = serviceDoc.data();
+
+          // Fetch partner details
+          const partnerDocRef = doc(db, "users", data.partnerId);
+          const partnerDoc = await getDoc(partnerDocRef);
+          
+          let partnerDetails = {
+              partnerTitle: "Membro da Comunidade",
+              partnerAvatarUrl: "https://placehold.co/100x100.png",
+          };
+
+          if (partnerDoc.exists()) {
+            partnerDetails.partnerTitle = partnerDoc.data().title || "Membro da Comunidade";
+            partnerDetails.partnerAvatarUrl = partnerDoc.data().avatarUrl || "https://placehold.co/100x100.png";
+          }
+          
+          setServiceData({
+            ...data,
+            ...partnerDetails,
+            whatYouGet: data.whatYouGet || [
+                "Análise completa da sua presença online atual",
+                "Plano de ação detalhado com metas e KPIs",
+                "Relatórios mensais de progresso",
+            ] // Mocking this if not in DB
+          } as ServiceData);
+        }
+        setIsLoading(false);
+      };
+      fetchService();
+    }
+  }, [params.slug]);
+
+  if (isLoading) {
+    return (
+        <div className="py-6 space-y-8">
+            <Skeleton className="h-64 md:h-80 w-full rounded-lg" />
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div className="lg:col-span-2 space-y-6">
+                    <Skeleton className="h-48 w-full" />
+                    <Skeleton className="h-48 w-full" />
+                </div>
+                <div className="space-y-6">
+                    <Skeleton className="h-24 w-full" />
+                    <Skeleton className="h-32 w-full" />
+                </div>
+            </div>
+        </div>
+    );
+  }
+
+  if (!serviceData) {
+    return (
+      <div className="py-6 text-center">
+        <h1 className="text-2xl font-bold">Serviço não encontrado</h1>
+        <p className="text-muted-foreground">O serviço que você está procurando não existe ou foi removido.</p>
+        <Button asChild className="mt-4">
+            <Link href="/dashboard/marketplace">Voltar ao Marketplace</Link>
+        </Button>
+      </div>
+    )
+  }
   
   return (
     <div className="py-6 space-y-8">
@@ -39,8 +107,8 @@ export default function ServiceDetailPage({ params }: { params: { slug: string }
          <Image 
             src={serviceData.imageUrl} 
             alt={serviceData.title} 
-            layout="fill" 
-            objectFit="cover" 
+            fill={true}
+            style={{objectFit: "cover"}}
             data-ai-hint={serviceData.imageHint}
         />
         <div className="absolute inset-0 bg-black/50 flex flex-col justify-end p-8">
@@ -56,7 +124,7 @@ export default function ServiceDetailPage({ params }: { params: { slug: string }
                     <CardTitle>Descrição do Serviço</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <p className="text-muted-foreground leading-relaxed">{serviceData.description}</p>
+                    <p className="text-muted-foreground leading-relaxed whitespace-pre-wrap">{serviceData.description}</p>
                 </CardContent>
             </Card>
 
@@ -101,7 +169,7 @@ export default function ServiceDetailPage({ params }: { params: { slug: string }
                 </CardHeader>
                 <CardContent>
                     <Button variant="outline" className="w-full" asChild>
-                        <Link href="/dashboard/chat">
+                        <Link href={`/dashboard/chat?userId=${serviceData.partnerId}`}>
                            <MessageSquare className="mr-2" />
                            Entrar em contato
                         </Link>

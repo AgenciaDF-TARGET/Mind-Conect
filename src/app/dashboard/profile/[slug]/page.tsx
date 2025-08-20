@@ -4,14 +4,14 @@
 import { useState, useEffect, type ChangeEvent } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { getAuth, updateProfile } from 'firebase/auth';
-import { doc, getDoc, updateDoc, onSnapshot, arrayUnion, arrayRemove, setDoc } from 'firebase/firestore';
+import { doc, updateDoc, onSnapshot, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 import { db, storage } from '@/lib/firebase';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from '@/components/ui/label';
-import { Edit, Plus, ThumbsUp, MessageSquare, Loader2, Camera, Save, UserPlus, UserCheck } from "lucide-react";
+import { Edit, Plus, Loader2, Camera, Save, UserPlus, UserCheck } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import EditProfileModal from './edit-profile-modal';
@@ -87,19 +87,18 @@ export default function ProfilePage() {
 
             if (currentUser.displayName !== updatedData.name) {
                  await updateProfile(currentUser, { displayName: updatedData.name });
-                 await updateDoc(profileDocRef, { name: updatedData.name });
+                 // The onSnapshot listener for the user context will pick up the name change from Firestore
             }
             
             await updateDoc(profileDocRef, {
+                name: updatedData.name,
                 title: updatedData.title,
                 location: updatedData.location,
                 about: updatedData.about,
                 skills: updatedData.skills,
             });
 
-            await currentUser.reload();
-            const refreshedUser = auth.currentUser;
-            if (refreshedUser) setUser(refreshedUser);
+            // No need to reload user, onSnapshot handles updates
             
             toast({
                 title: "Sucesso!",
@@ -128,8 +127,7 @@ export default function ProfilePage() {
 
     if (fieldName === 'avatarUrl' && getAuth().currentUser) {
         await updateProfile(getAuth().currentUser!, { photoURL: downloadURL });
-        await getAuth().currentUser!.reload();
-        setUser(getAuth().currentUser);
+        // The user object in context will be updated by the onAuthStateChanged listener
     }
     return downloadURL;
   };
@@ -204,7 +202,7 @@ export default function ProfilePage() {
 
   if (userLoading || isLoadingProfile || !profileData) {
     return (
-        <div className="flex justify-center items-center h-screen">
+        <div className="flex justify-center items-center h-[calc(100vh-theme(spacing.24))]">
             <Loader2 className="h-8 w-8 animate-spin" />
         </div>
     );
@@ -258,7 +256,7 @@ export default function ProfilePage() {
             <div>
               <CardTitle className="text-3xl">{profileData.name}</CardTitle>
               <p className="text-muted-foreground">{profileData.title}</p>
-              <p className="text-sm text-muted-foreground mt-1">{profileData.location} &middot; <Link href={`/dashboard/conexoes?userId=${profileData.uid}`} className="text-primary font-semibold hover:underline">{profileData.connections?.length || 0} conexões</Link></p>
+              <p className="text-sm text-muted-foreground mt-1">{profileData.location} &middot; <Link href={`/dashboard/conexoes`} className="text-primary font-semibold hover:underline">{profileData.connections?.length || 0} conexões</Link></p>
                {isCurrentUser && newAvatarDataUrl && (
                   <Button onClick={handleSaveAvatar} disabled={isSavingAvatar} size="sm" className="mt-4">
                       {isSavingAvatar ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
@@ -267,12 +265,12 @@ export default function ProfilePage() {
               )}
             </div>
             {isCurrentUser ? (
-                 <Button variant="outline" onClick={() => setIsModalOpen(true)}><Edit className="mr-2" /> Editar Perfil</Button>
+                 <Button variant="outline" onClick={() => setIsModalOpen(true)}><Edit className="mr-2 h-4 w-4" /> Editar Perfil</Button>
             ) : (
                 <div className="flex gap-2">
-                    <Button><MessageSquare className="mr-2" /> Mensagem</Button>
+                    <Button asChild><Link href={`/dashboard/chat?userId=${profileData.uid}`}><MessageSquare className="mr-2 h-4 w-4" /> Mensagem</Link></Button>
                     <Button variant={isConnected ? 'secondary' : 'default'} onClick={handleToggleConnection} disabled={isConnecting}>
-                        {isConnecting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : (isConnected ? <UserCheck /> : <UserPlus />)}
+                        {isConnecting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : (isConnected ? <UserCheck className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />)}
                         {isConnected ? 'Conectado' : 'Conectar'}
                     </Button>
                 </div>
@@ -293,15 +291,15 @@ export default function ProfilePage() {
        <Card>
         <CardHeader className="flex flex-row justify-between items-center">
             <CardTitle>Competências</CardTitle>
-             {isCurrentUser && <Button variant="ghost" size="icon" onClick={() => setIsModalOpen(true)}><Plus /></Button>}
+             {isCurrentUser && <Button variant="ghost" size="icon" onClick={() => setIsModalOpen(true)}><Plus className="h-4 w-4" /></Button>}
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
             {profileData.skills && profileData.skills.length > 0 ? profileData.skills.map((skill, index) => (
-               <Badge key={index} variant="secondary" className="text-base">
+               <Badge key={index} variant="secondary" className="text-base py-1 px-3">
                  {skill}
                </Badge>
             )) : (
-                 <p className="text-muted-foreground text-center py-4 w-full">Adicione suas competências para que outros possam te encontrar.</p>
+                 <p className="text-muted-foreground text-sm py-4 w-full">Adicione suas competências para que outros possam te encontrar.</p>
             )}
         </CardContent>
       </Card>
