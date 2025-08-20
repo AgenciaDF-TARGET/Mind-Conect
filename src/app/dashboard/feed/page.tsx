@@ -63,7 +63,7 @@ export default function FeedPage() {
   const [isPosting, setIsPosting] = useState(false);
   
   const [activeCommentSection, setActiveCommentSection] = useState<string | null>(null);
-  const [commentText, setCommentText] = useState("");
+  const [commentTexts, setCommentTexts] = useState<{[key: string]: string}>({});
   const [isCommenting, setIsCommenting] = useState(false);
   const commentInputRef = useRef<HTMLInputElement>(null);
 
@@ -145,7 +145,8 @@ export default function FeedPage() {
   };
   
   const handleAddComment = async (postId: string) => {
-    if (!commentText.trim() || !user || !user.displayName || !user.photoURL) return;
+    const commentText = commentTexts[postId];
+    if (!commentText || !commentText.trim() || !user || !user.displayName || !user.photoURL) return;
     
     setIsCommenting(true);
     const postRef = doc(db, "posts", postId);
@@ -165,7 +166,7 @@ export default function FeedPage() {
         await updateDoc(postRef, {
             comments: arrayUnion(newComment)
         });
-        setCommentText("");
+        setCommentTexts(prev => ({ ...prev, [postId]: '' }));
     } catch (error) {
         console.error("Error adding comment:", error);
         toast({ title: "Erro", description: "Não foi possível adicionar o comentário.", variant: "destructive"});
@@ -490,11 +491,11 @@ export default function FeedPage() {
                                   ref={commentInputRef}
                                   placeholder="Adicione um comentário..."
                                   className="h-9"
-                                  value={commentText}
-                                  onChange={(e) => setCommentText(e.target.value)}
+                                  value={commentTexts[post.id] || ''}
+                                  onChange={(e) => setCommentTexts(prev => ({ ...prev, [post.id]: e.target.value }))}
                                   disabled={isCommenting}
                               />
-                              <Button type="submit" size="icon" className="h-9 w-9" disabled={!commentText.trim() || isCommenting}>
+                              <Button type="submit" size="icon" className="h-9 w-9" disabled={!commentTexts[post.id]?.trim() || isCommenting}>
                                   {isCommenting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                               </Button>
                           </form>
@@ -559,3 +560,5 @@ export default function FeedPage() {
     </div>
   );
 }
+
+    
