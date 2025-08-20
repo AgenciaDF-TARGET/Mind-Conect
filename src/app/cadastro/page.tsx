@@ -77,12 +77,14 @@ export default function CadastroPage() {
       }
 
     } catch (error: any) {
-      console.error("Erro no cadastro:", error);
+      console.error("Erro no cadastro:", error.code);
+      let description = "Ocorreu um erro ao criar sua conta.";
+      if (error.code === 'auth/email-already-in-use') {
+        description = "Este e-mail já está em uso. Tente fazer login ou use um e-mail diferente.";
+      }
        toast({
         title: "Erro no cadastro",
-        description: error.code === 'auth/email-already-in-use' 
-          ? "Este e-mail já está em uso." 
-          : "Ocorreu um erro ao criar sua conta.",
+        description: description,
         variant: "destructive",
       });
     }
