@@ -78,7 +78,6 @@ export default function CreateAdminPage() {
 
 
     } catch (error: any) {
-      console.error("Erro no cadastro de admin:", error);
        toast({
         title: "Erro no cadastro",
         description: error.code === 'auth/email-already-in-use' 
