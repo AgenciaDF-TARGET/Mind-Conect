@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Trash2, UserX, Users, ShieldAlert } from 'lucide-react';
+import { MoreHorizontal, Trash2, UserX, Users, ShieldAlert, UserPlus } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useUser } from '@/contexts/user-context';
@@ -16,6 +16,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { useToast } from '@/hooks/use-toast';
 import { collection, onSnapshot, doc, updateDoc, deleteDoc, getDocs, writeBatch } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import Link from 'next/link';
 
 interface ManagedUser {
   id: string;
@@ -151,33 +152,41 @@ export default function UserManagementPage() {
     <div className="py-6">
       <Card>
         <CardHeader>
-          <div className="flex justify-between items-center">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
               <CardTitle>Gerenciamento de Usuários</CardTitle>
               <CardDescription>Visualize, bloqueie e exclua usuários da plataforma.</CardDescription>
             </div>
-             <AlertDialog>
-                <AlertDialogTrigger asChild>
-                    <Button variant="destructive" disabled={isDeletingAll}>
-                        {isDeletingAll ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
-                        Excluir Todos os Usuários
-                    </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                    <AlertDialogTitle className="flex items-center gap-2"><ShieldAlert className="h-6 w-6 text-destructive" />Ação Irreversível</AlertDialogTitle>
-                    <AlertDialogDescription>
-                        Você tem certeza que deseja excluir TODOS os usuários (exceto a conta de administrador)? Esta ação removerá todos os dados de perfil do banco de dados e não pode ser desfeita.
-                    </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                    <AlertDialogAction onClick={deleteAllUsers} className="bg-destructive hover:bg-destructive/90">
-                        Sim, excluir todos
-                    </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
+            <div className='flex gap-2'>
+              <Button asChild>
+                <Link href="/dashboard/user-management/create">
+                  <UserPlus className="mr-2 h-4 w-4" />
+                  Adicionar Administrador
+                </Link>
+              </Button>
+              <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                      <Button variant="destructive" disabled={isDeletingAll}>
+                          {isDeletingAll ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                          Excluir Todos
+                      </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                      <AlertDialogHeader>
+                      <AlertDialogTitle className="flex items-center gap-2"><ShieldAlert className="h-6 w-6 text-destructive" />Ação Irreversível</AlertDialogTitle>
+                      <AlertDialogDescription>
+                          Você tem certeza que deseja excluir TODOS os usuários (exceto a conta de administrador)? Esta ação removerá todos os dados de perfil do banco de dados e não pode ser desfeita.
+                      </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                      <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                      <AlertDialogAction onClick={deleteAllUsers} className="bg-destructive hover:bg-destructive/90">
+                          Sim, excluir todos
+                      </AlertDialogAction>
+                      </AlertDialogFooter>
+                  </AlertDialogContent>
+              </AlertDialog>
+            </div>
           </div>
         </CardHeader>
         <CardContent>
