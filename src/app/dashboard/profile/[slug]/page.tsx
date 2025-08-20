@@ -165,8 +165,8 @@ export default function ProfilePage() {
   return (
     <div className="space-y-6 py-6">
       <Card className="overflow-hidden">
-        <div className="relative">
-            <Image src={profileData.coverUrl} alt="Foto de capa" width={800} height={200} className="w-full h-32 md:h-48 object-cover" data-ai-hint="abstract background" />
+        <div className="relative bg-muted">
+            <Image src={profileData.coverUrl} alt="Foto de capa" width={800} height={200} className="w-full h-32 md:h-48 object-contain" data-ai-hint="abstract background" />
              {isCurrentUser && (
               <>
                 <input type="file" id="cover-upload" className="hidden" accept="image/*" onChange={handleCoverImageChange} />
