@@ -50,8 +50,9 @@ export default function LoginPage() {
         router.push('/dashboard/feed');
       }
     } catch (error: any) {
+      // Logic to auto-create admin user if it doesn't exist
       if (
-        (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found') &&
+        (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') &&
         values.email === ADMIN_EMAIL &&
         values.password.length >= 6
       ) {
@@ -63,7 +64,6 @@ export default function LoginPage() {
             photoURL: `https://placehold.co/150x150.png`,
           });
 
-          // Create admin user profile document in Firestore
           await setDoc(doc(db, "users", user.uid), {
               name: "Administrador",
               email: values.email,
@@ -74,6 +74,7 @@ export default function LoginPage() {
               connections: [],
               coverUrl: "https://placehold.co/800x200.png",
               avatarUrl: `https://placehold.co/150x150.png`,
+              status: 'Active',
           });
 
           toast({
@@ -81,30 +82,28 @@ export default function LoginPage() {
             description: "A conta de administrador foi criada e você foi logado com sucesso.",
           });
           router.push('/dashboard');
+          return;
         } catch (creationError: any) {
-          console.error("Erro ao criar conta de admin:", creationError);
-          let description = "Não foi possível criar a conta de administrador.";
-          if (creationError.code === 'auth/email-already-in-use') {
-            description = "E-mail ou senha inválidos. A conta de administrador já existe, mas a senha está incorreta.";
-          }
            toast({
-            title: "Erro na Criação da Conta",
-            description: description,
+            title: "Erro no Login",
+            description: "E-mail ou senha inválidos.",
             variant: "destructive",
           });
+          return;
         }
-      } else {
-        console.error("Erro no login:", error);
-        let description = "Ocorreu um erro desconhecido. Tente novamente.";
-        if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
-          description = "E-mail ou senha inválidos. A conta de administrador requer uma senha com pelo menos 6 caracteres para ser criada automaticamente.";
-        }
-        toast({
-          title: "Erro no login",
-          description: description,
-          variant: "destructive",
-        });
       }
+      
+      // Handle general login errors
+      console.error("Erro no login:", error);
+      let description = "Ocorreu um erro desconhecido. Tente novamente.";
+      if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
+        description = "E-mail ou senha inválidos.";
+      }
+      toast({
+        title: "Erro no login",
+        description: description,
+        variant: "destructive",
+      });
     }
   };
 
