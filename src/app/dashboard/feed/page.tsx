@@ -70,18 +70,21 @@ export default function FeedPage() {
     if ((newPostContent.trim() === "" && !previewImage) || !user) return;
 
     setIsPosting(true);
+    // Close modal immediately for better UX
+    setIsModalOpen(false);
+
     let imageUrl = '';
     let imagePath = '';
 
-    if (previewImage) {
-        const filePath = `posts/${user.uid}/${Date.now()}`;
-        const storageRef = ref(storage, filePath);
-        const uploadResult = await uploadString(storageRef, previewImage, 'data_url');
-        imageUrl = await getDownloadURL(uploadResult.ref);
-        imagePath = filePath;
-    }
-
     try {
+        if (previewImage) {
+            const filePath = `posts/${user.uid}/${Date.now()}`;
+            const storageRef = ref(storage, filePath);
+            const uploadResult = await uploadString(storageRef, previewImage, 'data_url');
+            imageUrl = await getDownloadURL(uploadResult.ref);
+            imagePath = filePath;
+        }
+
         await addDoc(collection(db, "posts"), {
           author: {
             uid: user.uid,
@@ -99,7 +102,7 @@ export default function FeedPage() {
         
         setNewPostContent("");
         setPreviewImage(null);
-        setIsModalOpen(false);
+
     } catch (error) {
         console.error("Error creating post:", error);
         toast({ title: "Erro", description: "Não foi possível criar a postagem.", variant: "destructive" });
@@ -251,9 +254,11 @@ export default function FeedPage() {
           <DialogContent className="sm:max-w-[525px]">
             <DialogHeader>
               <DialogTitle className="text-center text-xl font-bold">Criar post</DialogTitle>
-              <DialogClose className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
-                <X className="h-5 w-5 bg-muted rounded-full p-1" />
-                <span className="sr-only">Fechar</span>
+               <DialogClose asChild>
+                <button className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
+                    <X className="h-5 w-5 bg-muted rounded-full p-1" />
+                    <span className="sr-only">Fechar</span>
+                </button>
               </DialogClose>
             </DialogHeader>
             <div className="p-4 space-y-4">
@@ -299,11 +304,20 @@ export default function FeedPage() {
               </div>
 
               <Button onClick={handlePost} size="lg" className="w-full font-bold" disabled={isPosting || !user || (!newPostContent.trim() && !previewImage)}>
-                {isPosting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Postar'}
+                Postar
               </Button>
             </div>
           </DialogContent>
         </Dialog>
+        
+        {isPosting && (
+             <Card>
+                <CardContent className="p-4 flex items-center gap-4">
+                    <Loader2 className="h-6 w-6 animate-spin" />
+                    <p className="text-muted-foreground">Publicando sua postagem...</p>
+                </CardContent>
+            </Card>
+        )}
 
         <div className="space-y-6">
           {posts.length > 0 ? posts.map((post) => (
@@ -422,3 +436,5 @@ export default function FeedPage() {
     </div>
   );
 }
+
+    
