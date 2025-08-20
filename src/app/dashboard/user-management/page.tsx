@@ -18,6 +18,8 @@ import { db } from '@/lib/firebase';
 import Link from 'next/link';
 import { Skeleton } from '@/components/ui/skeleton';
 
+export const dynamic = 'force-dynamic';
+
 interface ManagedUser {
   id: string;
   name: string;
@@ -32,28 +34,26 @@ const ADMIN_EMAIL = 'davi@dftarget.com.br';
 export default function UserManagementPage() {
   const { user, loading: userLoading } = useUser();
   const router = useRouter();
-  const [isAuthorized, setIsAuthorized] = useState(false);
   const [users, setUsers] = useState<ManagedUser[]>([]);
   const [isLoadingUsers, setIsLoadingUsers] = useState(true);
   const { toast } = useToast();
   const [isDeletingAll, setIsDeletingAll] = useState(false);
 
   useEffect(() => {
-    if (userLoading) return;
-
-    if (user?.email === ADMIN_EMAIL) {
-      setIsAuthorized(true);
-    } else if (user) {
-      router.replace('/dashboard/unauthorized');
-    } else if (!user) {
-      router.replace('/');
+    if (userLoading) {
+      return;
     }
-  }, [user, userLoading, router]);
 
-  useEffect(() => {
-    if (!isAuthorized) return;
+    if (!user) {
+      router.replace('/');
+      return;
+    }
+
+    if (user.email !== ADMIN_EMAIL) {
+      router.replace('/dashboard/unauthorized');
+      return;
+    }
     
-    setIsLoadingUsers(true);
     const unsubscribe = onSnapshot(collection(db, "users"), (snapshot) => {
         const usersData: ManagedUser[] = snapshot.docs
             .map(doc => ({
@@ -73,7 +73,7 @@ export default function UserManagementPage() {
     });
     
     return () => unsubscribe();
-  }, [isAuthorized, toast]);
+  }, [user, userLoading, router, toast]);
 
   const toggleUserStatus = async (userId: string) => {
     const userToUpdate = users.find(u => u.id === userId);
@@ -152,7 +152,7 @@ export default function UserManagementPage() {
     }
   };
 
-  if (userLoading || !isAuthorized) {
+  if (userLoading || (!user && !userLoading)) {
     return (
       <div className="flex justify-center items-center h-[calc(100vh-theme(spacing.24))]">
         <Loader2 className="h-8 w-8 animate-spin" />
