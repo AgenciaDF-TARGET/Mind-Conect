@@ -45,31 +45,32 @@ export default function CadastroPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const user = userCredential.user;
       
-      if (user) {
-        await updateProfile(user, {
-            displayName: values.name,
-            photoURL: `https://placehold.co/150x150.png`,
-        });
+      // First, create the user profile document in Firestore.
+      // Using setDoc with merge:true is safe for creation.
+      await setDoc(doc(db, "users", user.uid), {
+          name: values.name,
+          email: values.email,
+          title: "Novo Usuário",
+          location: "Localização não definida",
+          about: "Escreva algo sobre você.",
+          skills: [],
+          connections: [],
+          coverUrl: "https://placehold.co/800x200.png",
+          avatarUrl: `https://placehold.co/150x150.png`,
+      }, { merge: true });
 
-        // Create user profile document in Firestore
-        await setDoc(doc(db, "users", user.uid), {
-            name: values.name,
-            email: values.email,
-            title: "Novo Usuário",
-            location: "Localização não definida",
-            about: "Escreva algo sobre você.",
-            skills: [],
-            connections: [],
-            coverUrl: "https://placehold.co/800x200.png",
-            avatarUrl: `https://placehold.co/150x150.png`,
-        });
-      }
+      // Then, update the auth profile.
+      await updateProfile(user, {
+          displayName: values.name,
+          photoURL: `https://placehold.co/150x150.png`,
+      });
 
       toast({
         title: "Sucesso!",
         description: "Sua conta foi criada com sucesso.",
       });
 
+      // Finally, redirect the user.
       if (user.email === ADMIN_EMAIL) {
         router.push('/dashboard');
       } else {
