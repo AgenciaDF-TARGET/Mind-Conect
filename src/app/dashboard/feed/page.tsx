@@ -494,7 +494,7 @@ export default function FeedPage() {
                                   onChange={(e) => setCommentText(e.target.value)}
                                   disabled={isCommenting}
                               />
-                              <Button size="icon" className="h-9 w-9" disabled={!commentText.trim() || isCommenting}>
+                              <Button type="submit" size="icon" className="h-9 w-9" disabled={!commentText.trim() || isCommenting}>
                                   {isCommenting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                               </Button>
                           </form>
@@ -559,5 +559,3 @@ export default function FeedPage() {
     </div>
   );
 }
-
-    
