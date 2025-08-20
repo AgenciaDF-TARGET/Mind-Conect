@@ -7,13 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Search, UserPlus, BrainCircuit, Loader2, UserCheck, UserX } from "lucide-react";
+import { Search, UserPlus, BrainCircuit, Loader2, UserX } from "lucide-react";
 import Link from "next/link";
-import slugify from "slugify";
 import { suggestConnections } from "./actions";
 import type { SuggestConnectionsInput } from "@/ai/flows/suggest-connection";
 import { useUser } from "@/contexts/user-context";
-import { collection, doc, getDocs, onSnapshot, updateDoc, arrayUnion, arrayRemove, where, query, limit, getDoc } from "firebase/firestore";
+import { collection, doc, getDocs, updateDoc, arrayUnion, arrayRemove, where, query, limit } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
 interface UserProfile {

@@ -18,7 +18,6 @@ import EditProfileModal from './edit-profile-modal';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/contexts/user-context';
 import { Badge } from '@/components/ui/badge';
-import slugify from 'slugify';
 
 type ProfileData = {
     uid: string;

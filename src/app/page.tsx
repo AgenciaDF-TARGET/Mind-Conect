@@ -7,7 +7,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { app } from '@/lib/firebase'; // Ensure firebase is initialized
+import { doc, setDoc } from "firebase/firestore"; 
+import { app, db } from '@/lib/firebase';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -49,15 +50,32 @@ export default function LoginPage() {
         router.push('/dashboard/feed');
       }
     } catch (error: any) {
-      // If login fails because the user doesn't exist, and it's the admin account, create it.
       if (
         (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found') &&
         values.email === ADMIN_EMAIL &&
-        values.password.length >= 6 // Firebase requires a minimum password length
+        values.password.length >= 6
       ) {
         try {
           const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
-          await updateProfile(userCredential.user, { displayName: "Administrador" });
+          const user = userCredential.user;
+          await updateProfile(user, { 
+            displayName: "Administrador",
+            photoURL: `https://placehold.co/150x150.png`,
+          });
+
+          // Create admin user profile document in Firestore
+          await setDoc(doc(db, "users", user.uid), {
+              name: "Administrador",
+              email: values.email,
+              title: "Administrador da Plataforma",
+              location: "Brasil",
+              about: "Responsável pela administração da plataforma ConectaMente.",
+              skills: ["Gerenciamento", "Firebase", "React", "Next.js"],
+              connections: [],
+              coverUrl: "https://placehold.co/800x200.png",
+              avatarUrl: `https://placehold.co/150x150.png`,
+          });
+
           toast({
             title: "Conta de Administrador Criada!",
             description: "A conta de administrador foi criada e você foi logado com sucesso.",
