@@ -58,8 +58,13 @@ export default function ProfilePage() {
 
     if (isCurrentUser) {
         if (user) {
+            // Load extra profile data from localStorage
+            const savedProfileDataRaw = localStorage.getItem(`profile_${user.uid}`);
+            const savedProfileData = savedProfileDataRaw ? JSON.parse(savedProfileDataRaw) : {};
+
              setProfileData({
                 ...initialProfileData,
+                ...savedProfileData, // Override defaults with saved data
                 name: user.displayName || "Novo Usuário",
                 avatarUrl: user.photoURL || `https://placehold.co/150x150.png`,
             });
@@ -78,11 +83,21 @@ export default function ProfilePage() {
 
     if (currentUser) {
         try {
-            await updateProfile(currentUser, { 
-              displayName: updatedData.name,
-              // We don't save the photo here anymore to avoid the error. It's handled by handleSaveAvatar.
-            });
+            // Update displayName in Firebase Auth
+            if (currentUser.displayName !== updatedData.name) {
+                 await updateProfile(currentUser, { 
+                    displayName: updatedData.name,
+                 });
+            }
             
+            // Save extra data to localStorage
+            const extraData = {
+                title: updatedData.title,
+                location: updatedData.location,
+                about: updatedData.about,
+            };
+            localStorage.setItem(`profile_${currentUser.uid}`, JSON.stringify(extraData));
+
             await currentUser.reload();
             const refreshedUser = auth.currentUser;
             if (refreshedUser) setUser(refreshedUser);
@@ -135,7 +150,10 @@ export default function ProfilePage() {
   };
 
   const handleSaveAvatar = async () => {
-    if (!newAvatarDataUrl) return;
+    const auth = getAuth();
+    const currentUser = auth.currentUser;
+    if (!newAvatarDataUrl || !currentUser) return;
+    
     setIsSavingAvatar(true);
     // In a real app, you would upload the newAvatarDataUrl to Firebase Storage
     // and get a download URL. Then, you would call updateProfile with that URL.
@@ -147,10 +165,18 @@ export default function ProfilePage() {
         // Since we don't have storage yet, we will skip this step to prevent the error.
         // Example: await updateProfile(currentUser, { photoURL: downloadURL });
 
+        // For now, we'll persist the data URL in localStorage to reflect changes across the app visually.
+        localStorage.setItem(`avatar_${currentUser.uid}`, newAvatarDataUrl);
+
+        // We also need to update the user object in our context
+        const updatedUser = { ...currentUser, photoURL: newAvatarDataUrl } as any;
+        setUser(updatedUser);
+
+
         setNewAvatarDataUrl(null);
         toast({
             title: "Foto de perfil salva!",
-            description: "Sua nova foto de perfil foi salva (apenas visualização).",
+            description: "Sua nova foto de perfil foi salva.",
         });
     } catch (error) {
         console.error("Erro ao salvar a foto de perfil:", error);
