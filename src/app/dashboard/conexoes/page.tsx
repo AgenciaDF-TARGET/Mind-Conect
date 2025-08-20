@@ -69,9 +69,15 @@ export default function ConnectionsPage() {
         // Combine current user and their connections into a single exclusion list.
         const exclusions = [user.uid, ...(profile.connections || [])];
         
-        // Firestore 'not-in' query is limited to 10 items.
-        // For a larger app, pagination or a different query strategy would be needed.
-        const q = query(usersRef, where(documentId(), 'not-in', exclusions.slice(0, 10)), limit(9));
+        let q;
+        if (exclusions.length > 0) {
+            // Firestore 'not-in' query is limited to 10 items.
+            // For a larger app, pagination or a different query strategy would be needed.
+             q = query(usersRef, where(documentId(), 'not-in', exclusions.slice(0, 10)), limit(9));
+        } else {
+             q = query(usersRef, limit(9));
+        }
+        
 
         const querySnapshot = await getDocs(q);
         const initialSuggestions = querySnapshot.docs
