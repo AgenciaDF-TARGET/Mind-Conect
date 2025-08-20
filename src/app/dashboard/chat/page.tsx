@@ -51,36 +51,21 @@ type Message = {
 export default function ChatPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { user, profile } = useUser();
+  const { user, profile, loading } = useUser();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [message, setMessage] = useState('');
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingConversations, setIsLoadingConversations] = useState(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-
-  // Effect to handle pre-selecting a user from query param
-  useEffect(() => {
-    const userId = searchParams.get('userId');
-    if (userId && user && conversations.length > 0) {
-      const existingConvo = conversations.find(c => c.otherUserId === userId);
-      if (existingConvo) {
-        setSelectedConversation(existingConvo);
-      } else {
-        // Create a new conversation
-        handleCreateConversation(userId);
-      }
-      // Clean up URL
-      router.replace('/dashboard/chat');
-    }
-  }, [searchParams, user, conversations, router]);
-
+  
+  const initialUserId = searchParams.get('userId');
 
   // Effect to load user's conversations
   useEffect(() => {
-    if (!user) return;
+    if (loading || !user) return;
 
-    setIsLoading(true);
+    setIsLoadingConversations(true);
     const chatRoomsRef = collection(db, 'chatRooms');
     const q = query(chatRoomsRef, where('participants', 'array-contains', user.uid));
 
@@ -96,7 +81,8 @@ export default function ChatPage() {
 
       if (userIds.length > 0) {
         const usersRef = collection(db, "users");
-        const usersQuery = query(usersRef, where(documentId(), 'in', userIds));
+        // Firestore 'in' queries are limited to 10 elements. Need to handle more if necessary.
+        const usersQuery = query(usersRef, where(documentId(), 'in', userIds.slice(0, 10)));
         const usersSnapshot = await getDocs(usersQuery);
         const usersData = new Map(usersSnapshot.docs.map(doc => [doc.id, doc.data()]));
 
@@ -120,11 +106,23 @@ export default function ChatPage() {
       }
 
       setConversations(convos);
-      setIsLoading(false);
+      setIsLoadingConversations(false);
+      
+       // After conversations are loaded, check if we need to pre-select one
+      if (initialUserId) {
+        const existingConvo = convos.find(c => c.otherUserId === initialUserId);
+        if (existingConvo) {
+          setSelectedConversation(existingConvo);
+        } else {
+          handleCreateConversation(initialUserId);
+        }
+        // Clean up URL by removing the query parameter
+        router.replace('/dashboard/chat', undefined);
+      }
     });
 
     return () => unsubscribe();
-  }, [user]);
+  }, [user, loading]);
 
   // Effect to load messages for selected conversation
   useEffect(() => {
@@ -208,6 +206,14 @@ export default function ChatPage() {
     setMessage('');
   }
 
+  if (loading) {
+    return (
+        <div className="flex justify-center items-center h-[calc(100vh-theme(spacing.24))]">
+            <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+    );
+  }
+
   return (
     <div className="h-[calc(100vh-theme(spacing.24))] flex border rounded-lg bg-card mt-6">
       <Card className="w-1/3 flex flex-col rounded-r-none border-0 border-r">
@@ -229,7 +235,7 @@ export default function ChatPage() {
           </div>
         </CardHeader>
         <CardContent className="p-0 flex-1 overflow-y-auto">
-          {isLoading ? (
+          {isLoadingConversations ? (
             <div className="flex justify-center items-center h-full">
                 <Loader2 className="h-6 w-6 animate-spin" />
             </div>

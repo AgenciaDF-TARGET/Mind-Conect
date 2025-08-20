@@ -7,13 +7,14 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/componen
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ArrowRight, Video, Plus, CalendarPlus } from "lucide-react";
+import { ArrowRight, Video, Plus, CalendarPlus, Loader2 } from "lucide-react";
 import Link from "next/link";
 import slugify from 'slugify';
 import CreateEventModal from './create-event-modal';
 import Image from 'next/image';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, onSnapshot, query, orderBy, serverTimestamp } from 'firebase/firestore';
+import { useUser } from '@/contexts/user-context';
 
 type Event = {
     id: string;
@@ -35,8 +36,10 @@ export default function EventosPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [hoveredEvent, setHoveredEvent] = useState<Event | null>(null);
   const [popoverPosition, setPopoverPosition] = useState({ top: 0, left: 0 });
+  const { user, loading } = useUser();
 
   useEffect(() => {
+    if (loading || !user) return;
     const q = query(collection(db, "events"), orderBy("date", "asc"));
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
       const eventsData: Event[] = [];
@@ -51,7 +54,7 @@ export default function EventosPage() {
       setEvents(eventsData);
     });
     return () => unsubscribe();
-  }, []);
+  }, [loading, user]);
 
   const handleCreateEvent = async (newEvent: Omit<Event, 'id' | 'attendees' | 'isLive'>) => {
     try {
@@ -65,6 +68,14 @@ export default function EventosPage() {
         console.error("Error creating event: ", error);
     }
   };
+
+  if (loading) {
+    return (
+        <div className="flex justify-center items-center h-[calc(100vh-theme(spacing.24))]">
+            <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+    );
+  }
 
   const liveEvent = events.find(e => e.isLive);
   const upcomingEvents = events.filter(e => !e.isLive && e.date.getTime() >= new Date().setHours(0,0,0,0));

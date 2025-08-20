@@ -1,9 +1,7 @@
 
 'use client'
 
-import { useState, useEffect } from 'react';
-import { getAuth, onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
-import { app } from '@/lib/firebase';
+import React from 'react';
 import Link from 'next/link'
 import {
   Bell,
@@ -21,6 +19,7 @@ import {
   Shield,
   ShieldCheck,
   PlusCircle,
+  Loader2,
 } from 'lucide-react'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -34,7 +33,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton';
 import { UserProvider, useUser } from '@/contexts/user-context';
@@ -43,7 +42,28 @@ const ADMIN_EMAIL = 'admin@conectamente.com';
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { user, loading } = useUser();
+  
+  React.useEffect(() => {
+    if (!loading && !user) {
+        router.replace('/');
+    }
+  }, [user, loading, router]);
+
+
+  if (loading) {
+    return (
+        <div className="flex justify-center items-center h-screen">
+            <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+    );
+  }
+
+  // Render children only when not loading and user exists
+  if (!user) {
+    return null; // or a redirect component
+  }
   
   const isActive = (path: string) => pathname === path || (path !== '/dashboard' && pathname.startsWith(path));
 
@@ -110,9 +130,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
             <MessageSquare className="h-5 w-5" />
             <span className="sr-only">Chat</span>
           </Button>
-          {loading ? (
-             <Skeleton className="h-9 w-9 md:w-24 rounded-full" />
-          ) : (
+          
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="relative h-9 w-auto gap-2 px-0 md:px-2 rounded-full">
@@ -161,7 +179,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-          )}
+          
         </div>
       </header>
       <main className="flex-1 p-4 sm:px-6 sm:py-0 md:gap-8 mb-16 md:mb-0">

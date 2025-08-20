@@ -50,17 +50,20 @@ export default function FeedPage() {
 
 
   useEffect(() => {
-    const q = query(collection(db, "posts"), orderBy("createdAt", "desc"));
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
-      const postsData: Post[] = [];
-      querySnapshot.forEach((doc) => {
-        postsData.push({ id: doc.id, ...doc.data() } as Post);
-      });
-      setPosts(postsData);
-    });
+    // Only subscribe if the user is loaded
+    if (!loading && user) {
+        const q = query(collection(db, "posts"), orderBy("createdAt", "desc"));
+        const unsubscribe = onSnapshot(q, (querySnapshot) => {
+          const postsData: Post[] = [];
+          querySnapshot.forEach((doc) => {
+            postsData.push({ id: doc.id, ...doc.data() } as Post);
+          });
+          setPosts(postsData);
+        });
 
-    return () => unsubscribe();
-  }, []);
+        return () => unsubscribe();
+    }
+  }, [loading, user]);
 
   const handlePost = async () => {
     if ((newPostContent.trim() === "" && !previewImage) || !user) return;
@@ -159,7 +162,7 @@ export default function FeedPage() {
 
   if (loading) {
     return (
-        <div className="flex justify-center items-center h-screen">
+        <div className="flex justify-center items-center h-[calc(100vh-theme(spacing.24))]">
             <Loader2 className="h-8 w-8 animate-spin" />
         </div>
     );

@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Search, Plus, Store } from "lucide-react";
+import { Search, Plus, Store, Loader2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import slugify from "slugify";
@@ -30,11 +30,12 @@ const generateSlug = (id: string) => {
 }
 
 export default function MarketplacePage() {
-  const { user } = useUser();
+  const { user, loading } = useUser();
   const [services, setServices] = useState<Service[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   useEffect(() => {
+    if (loading || !user) return;
     const q = query(collection(db, "services"), orderBy("createdAt", "desc"));
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
       const servicesData: Service[] = [];
@@ -44,7 +45,7 @@ export default function MarketplacePage() {
       setServices(servicesData);
     });
     return () => unsubscribe();
-  }, []);
+  }, [loading, user]);
 
   const handleCreateService = async (serviceData: ServiceFormValues) => {
     if (!user || !user.displayName) return;
@@ -59,6 +60,14 @@ export default function MarketplacePage() {
         console.error("Error creating service: ", error);
     }
   };
+
+  if (loading) {
+    return (
+        <div className="flex justify-center items-center h-[calc(100vh-theme(spacing.24))]">
+            <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+    );
+  }
 
   return (
     <div className="space-y-6 py-6">
