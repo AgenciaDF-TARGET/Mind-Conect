@@ -32,7 +32,7 @@ const generateSlug = (id: string) => {
 export default function ConnectionsPage() {
   const { user, profile, loading: userLoading } = useUser();
   const [suggestedUsers, setSuggestedUsers] = useState<UserProfile[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [connections, setConnections] = useState<UserProfile[]>([]);
   const [followers, setFollowers] = useState<UserProfile[]>([]); // Placeholder for now
 
@@ -61,46 +61,47 @@ export default function ConnectionsPage() {
   }, [user, profile?.connections]);
 
   const fetchInitialSuggestions = useCallback(async () => {
-    if (user && profile) {
-        setIsLoading(true);
-        try {
-            const usersRef = collection(db, "users");
-            const exclusions = [user.uid, ...(profile.connections || [])];
-            let q;
+    if (!user || !profile) return;
+    
+    setIsLoading(true);
+    try {
+        const usersRef = collection(db, "users");
+        // Combine current user and their connections into a single exclusion list.
+        const exclusions = [user.uid, ...(profile.connections || [])];
+        
+        // Firestore 'not-in' query is limited to 10 items.
+        // For a larger app, pagination or a different query strategy would be needed.
+        const q = query(usersRef, where(documentId(), 'not-in', exclusions.slice(0, 10)), limit(9));
 
-            if (exclusions.length > 0) {
-                 // Firestore 'not-in' query is limited to 10 elements.
-                q = query(usersRef, where(documentId(), 'not-in', exclusions.slice(0, 10)), limit(9));
-            } else {
-                q = query(usersRef, limit(9));
-            }
-
-            const querySnapshot = await getDocs(q);
-            const initialSuggestions = querySnapshot.docs
-                .map(doc => ({
-                    id: doc.id,
-                    name: doc.data().name,
-                    title: doc.data().title,
-                    avatarUrl: doc.data().avatarUrl,
-                    reason: "Recomendado para você"
-                }));
-            
-            // Filter again client-side to ensure current user is not included if not-in fails
-            setSuggestedUsers(initialSuggestions.filter(u => u.id !== user.uid));
-        } catch (error) {
-            console.error("Error fetching initial suggestions:", error);
-        } finally {
-            setIsLoading(false);
-        }
+        const querySnapshot = await getDocs(q);
+        const initialSuggestions = querySnapshot.docs
+            .map(doc => ({
+                id: doc.id,
+                name: doc.data().name,
+                title: doc.data().title,
+                avatarUrl: doc.data().avatarUrl,
+                reason: "Recomendado para você"
+            }));
+        
+        setSuggestedUsers(initialSuggestions);
+    } catch (error) {
+        console.error("Error fetching initial suggestions:", error);
+    } finally {
+        setIsLoading(false);
     }
   }, [user, profile]);
+
 
   useEffect(() => {
     if (!userLoading && user && profile) {
         fetchConnections();
         fetchInitialSuggestions();
+    } else if (!userLoading) {
+      // If user is loaded but no profile, stop loading suggestions.
+      setIsLoading(false);
     }
   }, [userLoading, user, profile, fetchConnections, fetchInitialSuggestions]);
+
 
   useEffect(() => {
     const performSearch = async () => {
