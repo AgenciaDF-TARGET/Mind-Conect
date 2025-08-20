@@ -20,6 +20,7 @@ import { collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, doc, d
 import { ref, uploadString, getDownloadURL, deleteObject } from 'firebase/storage';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { cn } from "@/lib/utils";
 
 interface Post {
   id: string;
