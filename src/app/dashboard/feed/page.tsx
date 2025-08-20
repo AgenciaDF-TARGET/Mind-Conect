@@ -180,8 +180,8 @@ export default function FeedPage() {
     if (!file) return;
 
     const options = {
-      maxSizeMB: 1, // Max file size in MB
-      maxWidthOrHeight: 1920, // Max width or height
+      maxSizeMB: 0.5, // Further reduce file size for faster uploads
+      maxWidthOrHeight: 1080, // Resize to a more reasonable web dimension
       useWebWorker: true,
     };
 
@@ -380,7 +380,7 @@ export default function FeedPage() {
               </div>
 
               <Button onClick={handlePost} size="lg" className="w-full font-bold" disabled={isPosting || !user || (!newPostContent.trim() && !previewImage)}>
-                Postar
+                {isPosting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Postar'}
               </Button>
             </div>
           </DialogContent>
