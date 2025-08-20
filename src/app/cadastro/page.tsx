@@ -7,7 +7,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { getAuth, createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { app } from '@/lib/firebase'; // Ensure firebase is initialized
+import { doc, setDoc } from "firebase/firestore"; 
+import { app, db } from '@/lib/firebase';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -42,10 +43,25 @@ export default function CadastroPage() {
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
+      const user = userCredential.user;
       
-      if (userCredential.user) {
-        await updateProfile(userCredential.user, {
+      if (user) {
+        await updateProfile(user, {
             displayName: values.name,
+            photoURL: `https://placehold.co/150x150.png`,
+        });
+
+        // Create user profile document in Firestore
+        await setDoc(doc(db, "users", user.uid), {
+            name: values.name,
+            email: values.email,
+            title: "Novo Usuário",
+            location: "Localização não definida",
+            about: "Escreva algo sobre você.",
+            skills: [],
+            connections: [],
+            coverUrl: "https://placehold.co/800x200.png",
+            avatarUrl: `https://placehold.co/150x150.png`,
         });
       }
 
@@ -54,7 +70,7 @@ export default function CadastroPage() {
         description: "Sua conta foi criada com sucesso.",
       });
 
-      if (userCredential.user.email === ADMIN_EMAIL) {
+      if (user.email === ADMIN_EMAIL) {
         router.push('/dashboard');
       } else {
         router.push('/dashboard/profile/usuario-atual');

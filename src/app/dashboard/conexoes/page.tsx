@@ -1,57 +1,89 @@
 
 'use client';
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Search, UserPlus, BrainCircuit, Loader2 } from "lucide-react";
+import { Search, UserPlus, BrainCircuit, Loader2, UserCheck, UserX } from "lucide-react";
 import Link from "next/link";
 import slugify from "slugify";
 import { suggestConnections } from "./actions";
 import type { SuggestConnectionsInput } from "@/ai/flows/suggest-connection";
 import { useUser } from "@/contexts/user-context";
+import { collection, doc, getDocs, onSnapshot, updateDoc, arrayUnion, arrayRemove, where, query, limit, getDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
-type SuggestedUser = {
-  name: string;
-  title: string;
-  avatarUrl: string;
-  fallback: string;
-  reason: string;
-};
+interface UserProfile {
+    id: string;
+    name: string;
+    title: string;
+    avatarUrl: string;
+    reason?: string;
+}
 
-const generateSlug = (name: string) => {
-    return slugify(name, { lower: true, strict: true });
+const generateSlug = (id: string) => {
+    return id; // Using UID for slug is more reliable
 }
 
 export default function ConnectionsPage() {
-  const [suggestedUsers, setSuggestedUsers] = useState<SuggestedUser[]>([]);
+  const { user, profile } = useUser();
+  const [suggestedUsers, setSuggestedUsers] = useState<UserProfile[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const { user } = useUser();
+  const [connections, setConnections] = useState<UserProfile[]>([]);
+  const [followers, setFollowers] = useState<UserProfile[]>([]); // Placeholder for now
+
+  useEffect(() => {
+    if (user && profile?.connections) {
+        const fetchConnections = async () => {
+            if (profile.connections!.length === 0) {
+                setConnections([]);
+                return;
+            };
+            const usersRef = collection(db, "users");
+            const q = query(usersRef, where('__name__', 'in', profile.connections));
+            const querySnapshot = await getDocs(q);
+            const connectionsData: UserProfile[] = querySnapshot.docs.map(doc => ({
+                id: doc.id,
+                name: doc.data().name,
+                title: doc.data().title,
+                avatarUrl: doc.data().avatarUrl,
+            }));
+            setConnections(connectionsData);
+        };
+        fetchConnections();
+    }
+  }, [user, profile]);
 
   const handleAiSuggestions = async () => {
-    if (!user || !user.displayName) return;
+    if (!user || !user.displayName || !profile) return;
     setIsLoading(true);
     try {
         const input: SuggestConnectionsInput = {
             currentUser: {
                 name: user.displayName,
-                title: 'Desenvolvedor Web', // Placeholder, ideally from user profile
-                skills: ['React', 'TypeScript', 'Next.js', 'Design Systems'] // Placeholder
+                title: profile.title || 'Desenvolvedor Web',
+                skills: profile.skills || ['React', 'TypeScript']
             },
-            existingConnections: suggestedUsers.map(u => u.name),
+            existingConnections: connections.map(c => c.name),
         };
         const result = await suggestConnections(input);
         
-        const newSuggestions = result.suggestions.map(profile => ({
-            name: profile.name,
-            title: profile.title,
-            avatarUrl: "https://placehold.co/100x100.png",
-            fallback: profile.avatarFallback,
-            reason: profile.reason,
-        }));
+        // For simplicity, fetching random users from Firestore as suggestions
+        const usersRef = collection(db, "users");
+        const allOtherUsersQuery = query(usersRef, where('__name__', '!=', user.uid), limit(6));
+        const querySnapshot = await getDocs(allOtherUsersQuery);
+        const newSuggestions = querySnapshot.docs
+            .filter(doc => !profile.connections?.includes(doc.id))
+            .map(doc => ({
+                id: doc.id,
+                name: doc.data().name,
+                title: doc.data().title,
+                avatarUrl: doc.data().avatarUrl,
+                reason: result.suggestions.find(s => s.name.split(' ')[0] === doc.data().name.split(' ')[0])?.reason || "Recomendado para você"
+            }));
 
         setSuggestedUsers(newSuggestions);
 
@@ -60,6 +92,29 @@ export default function ConnectionsPage() {
     } finally {
         setIsLoading(false);
     }
+  };
+  
+  const handleConnect = async (targetUserId: string) => {
+    if (!user) return;
+    const currentUserDocRef = doc(db, "users", user.uid);
+    const targetUserDocRef = doc(db, "users", targetUserId);
+
+    // Add to current user's connections
+    await updateDoc(currentUserDocRef, { connections: arrayUnion(targetUserId) });
+    // Add current user to target's connections
+    await updateDoc(targetUserDocRef, { connections: arrayUnion(user.uid) });
+
+    // Move from suggestions to connections
+    setSuggestedUsers(prev => prev.filter(u => u.id !== targetUserId));
+  };
+  
+  const handleDisconnect = async (targetUserId: string) => {
+    if (!user) return;
+    const currentUserDocRef = doc(db, "users", user.uid);
+    const targetUserDocRef = doc(db, "users", targetUserId);
+
+    await updateDoc(currentUserDocRef, { connections: arrayRemove(targetUserId) });
+    await updateDoc(targetUserDocRef, { connections: arrayRemove(user.uid) });
   };
 
   return (
@@ -89,24 +144,24 @@ export default function ConnectionsPage() {
       <Tabs defaultValue="suggestions">
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="suggestions">Sugestões</TabsTrigger>
-          <TabsTrigger value="following">Seguindo (0)</TabsTrigger>
+          <TabsTrigger value="following">Conexões ({connections.length})</TabsTrigger>
           <TabsTrigger value="followers">Seguidores (0)</TabsTrigger>
         </TabsList>
         <TabsContent value="suggestions">
             {suggestedUsers.length > 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                    {suggestedUsers.map((user) => (
-                        <Card key={user.name} className="flex flex-col items-center text-center p-6 shadow-lg hover:shadow-xl transition-shadow duration-300">
-                            <Link href={`/dashboard/profile/${generateSlug(user.name)}`} className="w-full">
+                    {suggestedUsers.map((sugUser) => (
+                        <Card key={sugUser.id} className="flex flex-col items-center text-center p-6 shadow-lg hover:shadow-xl transition-shadow duration-300">
+                            <Link href={`/dashboard/profile/${generateSlug(sugUser.id)}`} className="w-full">
                                 <Avatar className="h-24 w-24 mb-4 mx-auto">
-                                    <AvatarImage src={user.avatarUrl} alt={user.name} data-ai-hint="person avatar" />
-                                    <AvatarFallback>{user.fallback}</AvatarFallback>
+                                    <AvatarImage src={sugUser.avatarUrl} alt={sugUser.name} data-ai-hint="person avatar" />
+                                    <AvatarFallback>{sugUser.name.substring(0,2)}</AvatarFallback>
                                 </Avatar>
-                                <h3 className="font-semibold text-lg">{user.name}</h3>
+                                <h3 className="font-semibold text-lg">{sugUser.name}</h3>
                             </Link>
-                            <p className="text-sm text-muted-foreground mb-2">{user.title}</p>
-                            <p className="text-xs text-muted-foreground mb-4">{user.reason}</p>
-                            <Button className="w-full">
+                            <p className="text-sm text-muted-foreground mb-2">{sugUser.title}</p>
+                            <p className="text-xs text-muted-foreground mb-4">{sugUser.reason}</p>
+                            <Button className="w-full" onClick={() => handleConnect(sugUser.id)}>
                                 <UserPlus className="mr-2 h-4 w-4" />
                                 Conectar
                             </Button>
@@ -118,7 +173,28 @@ export default function ConnectionsPage() {
             )}
         </TabsContent>
         <TabsContent value="following">
-           <p className="text-center text-muted-foreground py-10">Você ainda não está seguindo ninguém.</p>
+           {connections.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    {connections.map((connUser) => (
+                         <Card key={connUser.id} className="flex flex-col items-center text-center p-6 shadow-lg hover:shadow-xl transition-shadow duration-300">
+                            <Link href={`/dashboard/profile/${generateSlug(connUser.id)}`} className="w-full">
+                                <Avatar className="h-24 w-24 mb-4 mx-auto">
+                                    <AvatarImage src={connUser.avatarUrl} alt={connUser.name} data-ai-hint="person avatar" />
+                                    <AvatarFallback>{connUser.name.substring(0,2)}</AvatarFallback>
+                                </Avatar>
+                                <h3 className="font-semibold text-lg">{connUser.name}</h3>
+                            </Link>
+                            <p className="text-sm text-muted-foreground mb-4">{connUser.title}</p>
+                            <Button className="w-full" variant="secondary" onClick={() => handleDisconnect(connUser.id)}>
+                                <UserX className="mr-2 h-4 w-4" />
+                                Desconectar
+                            </Button>
+                        </Card>
+                    ))}
+                </div>
+           ) : (
+             <p className="text-center text-muted-foreground py-10">Você ainda não tem conexões.</p>
+           )}
         </TabsContent>
         <TabsContent value="followers">
             <p className="text-center text-muted-foreground py-10">Você ainda não tem seguidores.</p>

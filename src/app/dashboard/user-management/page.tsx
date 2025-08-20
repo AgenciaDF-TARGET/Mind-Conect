@@ -14,8 +14,17 @@ import { useUser } from '@/contexts/user-context';
 import { Loader2 } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
+import { collection, onSnapshot, doc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 
-const mockUsers: any[] = [];
+interface ManagedUser {
+  id: string;
+  name: string;
+  email: string;
+  status: 'Active' | 'Blocked';
+  avatarUrl: string;
+  fallback: string;
+}
 
 const ADMIN_EMAIL = 'admin@conectamente.com';
 
@@ -23,54 +32,71 @@ export default function UserManagementPage() {
   const { user, loading } = useUser();
   const router = useRouter();
   const [isAuthorized, setIsAuthorized] = useState(false);
-  const [users, setUsers] = useState(mockUsers);
+  const [users, setUsers] = useState<ManagedUser[]>([]);
   const { toast } = useToast();
 
   useEffect(() => {
     if (!loading) {
       if (user?.email === ADMIN_EMAIL) {
         setIsAuthorized(true);
-        // In a real app, you would fetch users here.
-        // For now, if the admin is the only user, we show them in the list.
-        if (mockUsers.length === 0 && user.displayName) {
-             setUsers([{
-                id: user.uid,
-                name: user.displayName,
-                email: user.email,
-                status: 'Active',
-                avatarUrl: user.photoURL || 'https://placehold.co/100x100.png',
-                fallback: user.displayName.substring(0, 2)
-            }]);
-        }
       } else {
         router.replace('/dashboard/unauthorized');
       }
     }
   }, [user, loading, router]);
 
-  const toggleUserStatus = (userId: string) => {
-    setUsers(users.map(u => {
-      if (u.id === userId) {
-        const newStatus = u.status === 'Active' ? 'Blocked' : 'Active';
+  useEffect(() => {
+    if (isAuthorized) {
+        const unsubscribe = onSnapshot(collection(db, "users"), (snapshot) => {
+            const usersData: ManagedUser[] = snapshot.docs.map(doc => ({
+                id: doc.id,
+                name: doc.data().name || 'N/A',
+                email: doc.data().email,
+                status: doc.data().status || 'Active',
+                avatarUrl: doc.data().avatarUrl || `https://placehold.co/100x100.png`,
+                fallback: doc.data().name ? doc.data().name.substring(0, 2) : 'N/A',
+            }));
+            setUsers(usersData);
+        });
+        return () => unsubscribe();
+    }
+  }, [isAuthorized]);
+
+  const toggleUserStatus = async (userId: string) => {
+    const userToUpdate = users.find(u => u.id === userId);
+    if (!userToUpdate) return;
+    
+    const newStatus = userToUpdate.status === 'Active' ? 'Blocked' : 'Active';
+    const userDocRef = doc(db, "users", userId);
+    
+    try {
+        await updateDoc(userDocRef, { status: newStatus });
         toast({
             title: `Usuário ${newStatus === 'Active' ? 'Desbloqueado' : 'Bloqueado'}`,
-            description: `O status de ${u.name} foi alterado para ${newStatus}.`,
+            description: `O status de ${userToUpdate.name} foi alterado para ${newStatus}.`,
         });
-        return { ...u, status: newStatus };
-      }
-      return u;
-    }));
+    } catch (error) {
+        console.error("Error updating user status:", error);
+        toast({ title: "Erro", description: "Não foi possível atualizar o status do usuário.", variant: "destructive" });
+    }
   };
 
-  const deleteUser = (userId: string) => {
+  const deleteUser = async (userId: string) => {
     const userToDelete = users.find(u => u.id === userId);
-    setUsers(users.filter(u => u.id !== userId));
-    if (userToDelete) {
+    if (!userToDelete) return;
+    
+    try {
+        await deleteDoc(doc(db, "users", userId));
+        // Note: This does not delete the user from Firebase Auth, only Firestore.
+        // A Cloud Function would be needed for full user deletion.
         toast({
             title: "Usuário Excluído",
             description: `${userToDelete.name} foi removido da plataforma.`,
             variant: "destructive"
         });
+    } catch (error) {
+         console.error("Error deleting user:", error);
+        toast({ title: "Erro", description: "Não foi possível excluir o usuário.", variant: "destructive" });
     }
   };
 

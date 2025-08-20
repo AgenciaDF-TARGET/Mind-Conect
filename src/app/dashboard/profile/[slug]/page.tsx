@@ -4,115 +4,104 @@
 import { useState, useEffect, type ChangeEvent } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { getAuth, updateProfile } from 'firebase/auth';
+import { doc, getDoc, updateDoc, onSnapshot, arrayUnion, arrayRemove, setDoc } from 'firebase/firestore';
+import { ref, uploadString, getDownloadURL } from 'firebase/storage';
+import { db, storage } from '@/lib/firebase';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from '@/components/ui/label';
-import { Edit, Plus, ThumbsUp, MessageSquare, Loader2, Camera, Save } from "lucide-react";
+import { Edit, Plus, ThumbsUp, MessageSquare, Loader2, Camera, Save, UserPlus, UserCheck } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import EditProfileModal from './edit-profile-modal';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/contexts/user-context';
 import { Badge } from '@/components/ui/badge';
-
+import slugify from 'slugify';
 
 type ProfileData = {
+    uid: string;
     name: string;
+    email: string;
     title: string;
     avatarUrl: string;
     coverUrl: string;
-    connections: number;
+    connections: string[];
     location: string;
     about: string;
-    recommendations: any[];
     skills: string[];
-};
-
-const initialProfileData: Omit<ProfileData, 'name' | 'avatarUrl'> = {
-    title: "Seu título profissional",
-    coverUrl: "https://placehold.co/800x200.png",
-    connections: 0,
-    location: "Sua localização",
-    about: "Escreva um pouco sobre você...",
-    recommendations: [],
-    skills: [],
 };
 
 export default function ProfilePage() {
   const params = useParams();
   const router = useRouter();
   const { toast } = useToast();
-  const { user, loading, setUser } = useUser();
+  const { user, profile: currentUserProfile, loading: userLoading, setUser } = useUser();
   const [profileData, setProfileData] = useState<ProfileData | null>(null);
+  const [isLoadingProfile, setIsLoadingProfile] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   
   const [newAvatarDataUrl, setNewAvatarDataUrl] = useState<string | null>(null);
   const [newCoverDataUrl, setNewCoverDataUrl] = useState<string | null>(null);
   const [isSavingAvatar, setIsSavingAvatar] = useState(false);
   const [isSavingCover, setIsSavingCover] = useState(false);
+  const [isConnecting, setIsConnecting] = useState(false);
 
   const slug = typeof params.slug === 'string' ? params.slug : '';
-  const isCurrentUser = slug === 'usuario-atual';
+  const isCurrentUser = slug === 'usuario-atual' || (profileData?.uid === user?.uid);
 
   useEffect(() => {
-    if (loading) return;
-
-    if (isCurrentUser) {
-        if (user) {
-            // Load extra profile data from localStorage
-            const savedProfileDataRaw = localStorage.getItem(`profile_${user.uid}`);
-            const savedProfileData = savedProfileDataRaw ? JSON.parse(savedProfileDataRaw) : {};
-            const savedAvatar = localStorage.getItem(`avatar_${user.uid}`);
-            const savedCover = localStorage.getItem(`cover_${user.uid}`);
-
-             setProfileData({
-                ...initialProfileData,
-                ...savedProfileData, // Override defaults with saved data
-                name: user.displayName || "Novo Usuário",
-                avatarUrl: savedAvatar || user.photoURL || `https://placehold.co/150x150.png`,
-                coverUrl: savedCover || initialProfileData.coverUrl,
-            });
-        } else {
-            router.push('/');
-        }
-    } else {
-        router.push('/dashboard/conexoes');
+    if (userLoading) return;
+    if (!user) {
+      router.push('/');
+      return;
     }
-  }, [user, loading, isCurrentUser, slug, router]);
 
+    const profileId = slug === 'usuario-atual' ? user.uid : slug;
+    
+    const docRef = doc(db, "users", profileId);
+    const unsubscribe = onSnapshot(docRef, (doc) => {
+        if (doc.exists()) {
+            const data = doc.data()
+            setProfileData({ uid: doc.id, ...data } as ProfileData);
+        } else {
+            console.log("No such document!");
+            if (slug !== 'usuario-atual') {
+              router.push('/dashboard/conexoes');
+            }
+        }
+        setIsLoadingProfile(false);
+    });
 
-  const handleProfileUpdate = async (updatedData: { name: string; title: string; location: string; about: string; skills: string[] }) => {
+    return () => unsubscribe();
+
+  }, [slug, user, userLoading, router]);
+
+  const handleProfileUpdate = async (updatedData: Omit<ProfileData, 'uid' | 'avatarUrl' | 'coverUrl' | 'connections' | 'email'>) => {
     const auth = getAuth();
     const currentUser = auth.currentUser;
 
     if (currentUser) {
         try {
-            // Update displayName in Firebase Auth
+            const profileDocRef = doc(db, "users", currentUser.uid);
+
             if (currentUser.displayName !== updatedData.name) {
-                 await updateProfile(currentUser, { 
-                    displayName: updatedData.name,
-                 });
+                 await updateProfile(currentUser, { displayName: updatedData.name });
+                 await updateDoc(profileDocRef, { name: updatedData.name });
             }
             
-            // Save extra data to localStorage
-            const extraData = {
+            await updateDoc(profileDocRef, {
                 title: updatedData.title,
                 location: updatedData.location,
                 about: updatedData.about,
                 skills: updatedData.skills,
-            };
-            localStorage.setItem(`profile_${currentUser.uid}`, JSON.stringify(extraData));
+            });
 
             await currentUser.reload();
             const refreshedUser = auth.currentUser;
             if (refreshedUser) setUser(refreshedUser);
             
-            setProfileData(prevData => {
-              if (!prevData) return null;
-              return { ...prevData, ...updatedData, name: refreshedUser?.displayName || updatedData.name };
-            });
-
             toast({
                 title: "Sucesso!",
                 description: "Seu perfil foi atualizado.",
@@ -129,94 +118,92 @@ export default function ProfilePage() {
     }
   };
 
-  const handleCoverImageChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file && profileData) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const dataUrl = reader.result as string;
-        setNewCoverDataUrl(dataUrl);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
+  const uploadAndSaveUrl = async (dataUrl: string, path: string, fieldName: 'avatarUrl' | 'coverUrl') => {
+    if (!user) return;
+    const storageRef = ref(storage, path);
+    const uploadResult = await uploadString(storageRef, dataUrl, 'data_url');
+    const downloadURL = await getDownloadURL(uploadResult.ref);
 
-  const handleAvatarImageChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file && profileData) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const dataUrl = reader.result as string;
-        setNewAvatarDataUrl(dataUrl);
-      };
-      reader.readAsDataURL(file);
+    const profileDocRef = doc(db, "users", user.uid);
+    await updateDoc(profileDocRef, { [fieldName]: downloadURL });
+
+    if (fieldName === 'avatarUrl' && getAuth().currentUser) {
+        await updateProfile(getAuth().currentUser!, { photoURL: downloadURL });
+        await getAuth().currentUser!.reload();
+        setUser(getAuth().currentUser);
     }
+    return downloadURL;
   };
 
   const handleSaveAvatar = async () => {
-    const auth = getAuth();
-    const currentUser = auth.currentUser;
-    if (!newAvatarDataUrl || !currentUser || !profileData) return;
-    
+    if (!newAvatarDataUrl || !user) return;
     setIsSavingAvatar(true);
-    // In a real app, this would be uploaded to a service like Firebase Storage
-    // and the URL would be saved. For now, we simulate this with localStorage.
     try {
-        await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate upload
-
-        localStorage.setItem(`avatar_${currentUser.uid}`, newAvatarDataUrl);
-
-        setProfileData({ ...profileData, avatarUrl: newAvatarDataUrl });
-
-        const updatedUser = { ...currentUser, photoURL: newAvatarDataUrl } as any;
-        setUser(updatedUser);
-
-
+        await uploadAndSaveUrl(newAvatarDataUrl, `avatars/${user.uid}`, 'avatarUrl');
         setNewAvatarDataUrl(null);
-        toast({
-            title: "Foto de perfil salva!",
-            description: "Sua nova foto de perfil foi salva.",
-        });
+        toast({ title: "Foto de perfil salva!" });
     } catch (error) {
         console.error("Erro ao salvar a foto de perfil:", error);
-        toast({
-            title: "Erro",
-            description: "Não foi possível salvar sua nova foto de perfil.",
-            variant: "destructive",
-        });
+        toast({ title: "Erro", description: "Não foi possível salvar sua nova foto de perfil.", variant: "destructive" });
     } finally {
         setIsSavingAvatar(false);
     }
   };
   
   const handleSaveCover = async () => {
-    const auth = getAuth();
-    const currentUser = auth.currentUser;
-    if (!newCoverDataUrl || !currentUser || !profileData) return;
-
+    if (!newCoverDataUrl || !user) return;
     setIsSavingCover(true);
     try {
-      await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate processing
-      localStorage.setItem(`cover_${currentUser.uid}`, newCoverDataUrl);
-      setProfileData({ ...profileData, coverUrl: newCoverDataUrl });
+      await uploadAndSaveUrl(newCoverDataUrl, `covers/${user.uid}`, 'coverUrl');
       setNewCoverDataUrl(null);
-      toast({
-          title: "Foto de capa salva!",
-          description: "Sua nova foto de capa foi salva.",
-      });
+      toast({ title: "Foto de capa salva!" });
     } catch (error) {
        console.error("Erro ao salvar a foto de capa:", error);
-        toast({
-            title: "Erro",
-            description: "Não foi possível salvar sua nova foto de capa.",
-            variant: "destructive",
-        });
+        toast({ title: "Erro", description: "Não foi possível salvar sua nova foto de capa.", variant: "destructive" });
     } finally {
         setIsSavingCover(false);
     }
   };
+  
+  const handleFileChange = (event: ChangeEvent<HTMLInputElement>, setter: (dataUrl: string) => void) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setter(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
-  if (loading || !profileData) {
+  const handleToggleConnection = async () => {
+    if (!user || !profileData || isCurrentUser) return;
+    setIsConnecting(true);
+
+    const currentUserDocRef = doc(db, "users", user.uid);
+    const targetUserDocRef = doc(db, "users", profileData.uid);
+
+    try {
+        if (currentUserProfile?.connections?.includes(profileData.uid)) {
+            // Disconnect
+            await updateDoc(currentUserDocRef, { connections: arrayRemove(profileData.uid) });
+            await updateDoc(targetUserDocRef, { connections: arrayRemove(user.uid) });
+            toast({ description: `Você se desconectou de ${profileData.name}.`});
+        } else {
+            // Connect
+            await updateDoc(currentUserDocRef, { connections: arrayUnion(profileData.uid) });
+            await updateDoc(targetUserDocRef, { connections: arrayUnion(user.uid) });
+            toast({ description: `Você agora está conectado com ${profileData.name}.`});
+        }
+    } catch (error) {
+        console.error("Connection error:", error);
+        toast({ title: "Erro", description: "Não foi possível alterar a conexão.", variant: "destructive"});
+    } finally {
+        setIsConnecting(false);
+    }
+  };
+
+  if (userLoading || isLoadingProfile || !profileData) {
     return (
         <div className="flex justify-center items-center h-screen">
             <Loader2 className="h-8 w-8 animate-spin" />
@@ -225,6 +212,7 @@ export default function ProfilePage() {
   }
   
   const profileAvatarFallback = profileData.name ? profileData.name.substring(0, 2).toUpperCase() : "US";
+  const isConnected = currentUserProfile?.connections?.includes(profileData.uid);
 
   return (
     <div className="space-y-6 py-6">
@@ -233,7 +221,7 @@ export default function ProfilePage() {
             <Image src={newCoverDataUrl || profileData.coverUrl} alt="Foto de capa" width={800} height={200} className="w-full h-32 md:h-48 object-cover" data-ai-hint="abstract background" />
              {isCurrentUser && (
               <>
-                <input type="file" id="cover-upload" className="hidden" accept="image/*" onChange={handleCoverImageChange} />
+                <input type="file" id="cover-upload" className="hidden" accept="image/*" onChange={(e) => handleFileChange(e, setNewCoverDataUrl)} />
                 <Button asChild variant="outline" size="icon" className="absolute top-4 right-4 bg-black/50 hover:bg-black/70 border-white/50 text-white hover:text-white rounded-full">
                   <Label htmlFor="cover-upload" className="cursor-pointer flex items-center justify-center w-full h-full">
                     <Camera className="h-5 w-5" />
@@ -255,7 +243,7 @@ export default function ProfilePage() {
                 </Avatar>
                 {isCurrentUser && (
                   <>
-                    <input type="file" id="avatar-upload" className="hidden" accept="image/*" onChange={handleAvatarImageChange} />
+                    <input type="file" id="avatar-upload" className="hidden" accept="image/*" onChange={(e) => handleFileChange(e, setNewAvatarDataUrl)} />
                     <Button asChild variant="outline" size="icon" className="absolute bottom-2 right-2 bg-black/50 hover:bg-black/70 border-white/50 text-white hover:text-white rounded-full h-8 w-8">
                       <Label htmlFor="avatar-upload" className="cursor-pointer flex items-center justify-center w-full h-full">
                         <Camera className="h-4 w-4" />
@@ -271,7 +259,7 @@ export default function ProfilePage() {
             <div>
               <CardTitle className="text-3xl">{profileData.name}</CardTitle>
               <p className="text-muted-foreground">{profileData.title}</p>
-              <p className="text-sm text-muted-foreground mt-1">{profileData.location} &middot; <Link href="/dashboard/conexoes" className="text-primary font-semibold hover:underline">{profileData.connections} conexões</Link></p>
+              <p className="text-sm text-muted-foreground mt-1">{profileData.location} &middot; <Link href={`/dashboard/conexoes?userId=${profileData.uid}`} className="text-primary font-semibold hover:underline">{profileData.connections?.length || 0} conexões</Link></p>
                {isCurrentUser && newAvatarDataUrl && (
                   <Button onClick={handleSaveAvatar} disabled={isSavingAvatar} size="sm" className="mt-4">
                       {isSavingAvatar ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
@@ -284,7 +272,10 @@ export default function ProfilePage() {
             ) : (
                 <div className="flex gap-2">
                     <Button><MessageSquare className="mr-2" /> Mensagem</Button>
-                    <Button variant="outline">Seguir</Button>
+                    <Button variant={isConnected ? 'secondary' : 'default'} onClick={handleToggleConnection} disabled={isConnecting}>
+                        {isConnecting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : (isConnected ? <UserCheck /> : <UserPlus />)}
+                        {isConnected ? 'Conectado' : 'Conectar'}
+                    </Button>
                 </div>
             )}
           </div>
@@ -316,30 +307,6 @@ export default function ProfilePage() {
         </CardContent>
       </Card>
 
-
-      <Card>
-        <CardHeader className="flex flex-row justify-between items-center">
-          <CardTitle>Recomendações Recebidas ({profileData.recommendations.length})</CardTitle>
-          {!isCurrentUser && <Button variant="outline"><Plus className="mr-2" /> Recomendar</Button>}
-        </CardHeader>
-        <CardContent className="space-y-6">
-          {profileData.recommendations.length > 0 ? profileData.recommendations.map((rec, index) => (
-            <div key={index} className="flex gap-4">
-              <Avatar>
-                <AvatarImage src={rec.author.avatarUrl} alt={rec.author.name} data-ai-hint="person avatar" />
-                <AvatarFallback>{rec.author.name.substring(0, 2)}</AvatarFallback>
-              </Avatar>
-              <div>
-                <p className="font-semibold">{rec.author.name}</p>
-                <p className="text-sm text-muted-foreground mb-2">{rec.author.title}</p>
-                <p className="text-muted-foreground">{rec.text}</p>
-              </div>
-            </div>
-          )) : (
-              <p className="text-muted-foreground text-center py-4">Você ainda não recebeu nenhuma recomendação.</p>
-          )}
-        </CardContent>
-      </Card>
       {isCurrentUser && profileData && (
           <EditProfileModal
             isOpen={isModalOpen}

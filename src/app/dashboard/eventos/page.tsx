@@ -7,16 +7,16 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/componen
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ArrowRight, Video, Plus, Share2, CalendarPlus } from "lucide-react";
+import { ArrowRight, Video, Plus, CalendarPlus } from "lucide-react";
 import Link from "next/link";
 import slugify from 'slugify';
 import CreateEventModal from './create-event-modal';
 import Image from 'next/image';
-
-const initialEventsData: any[] = [];
+import { db } from '@/lib/firebase';
+import { collection, addDoc, onSnapshot, query, orderBy, serverTimestamp } from 'firebase/firestore';
 
 type Event = {
-    id: number;
+    id: string;
     title: string;
     date: Date;
     location: string;
@@ -31,27 +31,43 @@ const generateSlug = (title: string) => {
 
 export default function EventosPage() {
   const [date, setDate] = useState<Date | undefined>(new Date());
-  const [events, setEvents] = useState<Event[]>(initialEventsData);
+  const [events, setEvents] = useState<Event[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [hoveredEvent, setHoveredEvent] = useState<Event | null>(null);
   const [popoverPosition, setPopoverPosition] = useState({ top: 0, left: 0 });
 
   useEffect(() => {
-    setEvents(initialEventsData);
+    const q = query(collection(db, "events"), orderBy("date", "asc"));
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const eventsData: Event[] = [];
+      querySnapshot.forEach((doc) => {
+        const data = doc.data();
+        eventsData.push({ 
+            id: doc.id, 
+            ...data,
+            date: data.date.toDate(),
+        } as Event);
+      });
+      setEvents(eventsData);
+    });
+    return () => unsubscribe();
   }, []);
 
-  const handleCreateEvent = (newEvent: Omit<Event, 'id' | 'attendees' | 'isLive'>) => {
-    const eventToAdd: Event = {
-      ...newEvent,
-      id: Date.now(),
-      attendees: [],
-      isLive: false,
-    };
-    setEvents(prevEvents => [eventToAdd, ...prevEvents].sort((a,b) => a.date.getTime() - b.date.getTime()));
+  const handleCreateEvent = async (newEvent: Omit<Event, 'id' | 'attendees' | 'isLive'>) => {
+    try {
+        await addDoc(collection(db, 'events'), {
+            ...newEvent,
+            createdAt: serverTimestamp(),
+            attendees: [],
+            isLive: false,
+        });
+    } catch (error) {
+        console.error("Error creating event: ", error);
+    }
   };
 
   const liveEvent = events.find(e => e.isLive);
-  const upcomingEvents = events.filter(e => !e.isLive);
+  const upcomingEvents = events.filter(e => !e.isLive && e.date.getTime() >= new Date().setHours(0,0,0,0));
 
   const handleDayMouseEnter = (day: Date, modifiers: any, e: React.MouseEvent) => {
     const eventOnDay = events.find(event => event.date.toDateString() === day.toDateString());

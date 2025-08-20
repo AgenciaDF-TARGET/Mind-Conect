@@ -15,43 +15,110 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useUser } from "@/contexts/user-context";
 import { useToast } from "@/hooks/use-toast";
+import { db, storage } from "@/lib/firebase";
+import { collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, doc, deleteDoc, updateDoc, arrayUnion, arrayRemove } from "firebase/firestore";
+import { ref, uploadString, getDownloadURL, deleteObject } from 'firebase/storage';
+import { formatDistanceToNow } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
-const initialPosts: any[] = [];
+interface Post {
+  id: string;
+  author: {
+    uid: string;
+    name: string;
+    avatarUrl: string;
+    fallback: string;
+  };
+  createdAt: any;
+  content: string;
+  imageUrl?: string;
+  imagePath?: string;
+  likes: string[];
+  comments: any[];
+}
 
 const ADMIN_EMAIL = 'admin@conectamente.com';
 
 export default function FeedPage() {
-  const [posts, setPosts] = useState(initialPosts);
+  const [posts, setPosts] = useState<Post[]>([]);
   const [newPostContent, setNewPostContent] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const { user, loading } = useUser();
   const { toast } = useToast();
+  const [isPosting, setIsPosting] = useState(false);
 
-  const isAdmin = user?.email === ADMIN_EMAIL;
 
-  const handlePost = () => {
+  useEffect(() => {
+    const q = query(collection(db, "posts"), orderBy("createdAt", "desc"));
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const postsData: Post[] = [];
+      querySnapshot.forEach((doc) => {
+        postsData.push({ id: doc.id, ...doc.data() } as Post);
+      });
+      setPosts(postsData);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  const handlePost = async () => {
     if ((newPostContent.trim() === "" && !previewImage) || !user) return;
 
-    const newPost = {
-      id: Date.now(),
-      author: {
-        name: user.displayName || "Usuário Anônimo",
-        avatarUrl: user.photoURL || "https://placehold.co/100x100.png",
-        fallback: user.displayName ? user.displayName.substring(0, 2).toUpperCase() : "UA",
-      },
-      time: "agora mesmo",
-      content: newPostContent,
-      imageUrl: previewImage,
-      imageHint: previewImage ? "user uploaded content" : null,
-      likes: 0,
-      comments: 0,
-    };
+    setIsPosting(true);
+    let imageUrl = '';
+    let imagePath = '';
 
-    setPosts([newPost, ...posts]);
-    setNewPostContent("");
-    setPreviewImage(null);
-    setIsModalOpen(false);
+    if (previewImage) {
+        const filePath = `posts/${user.uid}/${Date.now()}`;
+        const storageRef = ref(storage, filePath);
+        const uploadResult = await uploadString(storageRef, previewImage, 'data_url');
+        imageUrl = await getDownloadURL(uploadResult.ref);
+        imagePath = filePath;
+    }
+
+    try {
+        await addDoc(collection(db, "posts"), {
+          author: {
+            uid: user.uid,
+            name: user.displayName || "Usuário Anônimo",
+            avatarUrl: user.photoURL || "https://placehold.co/100x100.png",
+            fallback: user.displayName ? user.displayName.substring(0, 2).toUpperCase() : "UA",
+          },
+          createdAt: serverTimestamp(),
+          content: newPostContent,
+          imageUrl,
+          imagePath,
+          likes: [],
+          comments: [],
+        });
+        
+        setNewPostContent("");
+        setPreviewImage(null);
+        setIsModalOpen(false);
+    } catch (error) {
+        console.error("Error creating post:", error);
+        toast({ title: "Erro", description: "Não foi possível criar a postagem.", variant: "destructive" });
+    } finally {
+        setIsPosting(false);
+    }
+  };
+
+  const handleLikePost = async (postId: string) => {
+    if (!user) return;
+    const postRef = doc(db, "posts", postId);
+    const post = posts.find(p => p.id === postId);
+    if (!post) return;
+
+    if (post.likes.includes(user.uid)) {
+        await updateDoc(postRef, {
+            likes: arrayRemove(user.uid)
+        });
+    } else {
+        await updateDoc(postRef, {
+            likes: arrayUnion(user.uid)
+        });
+    }
   };
 
   const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -71,12 +138,21 @@ export default function FeedPage() {
     if(fileInput) fileInput.value = "";
   }
 
-  const handleDeletePost = (postId: number) => {
-    setPosts(posts.filter(post => post.id !== postId));
-    toast({
-        title: "Postagem Excluída",
-        description: "A postagem foi removida do feed.",
-    });
+  const handleDeletePost = async (post: Post) => {
+    try {
+        if (post.imagePath) {
+            const imageRef = ref(storage, post.imagePath);
+            await deleteObject(imageRef);
+        }
+        await deleteDoc(doc(db, "posts", post.id));
+        toast({
+            title: "Postagem Excluída",
+            description: "A postagem foi removida do feed.",
+        });
+    } catch(error) {
+        console.error("Error deleting post:", error);
+        toast({ title: "Erro", description: "Não foi possível excluir a postagem.", variant: "destructive" });
+    }
   };
 
   const userAvatarFallback = user?.displayName ? user.displayName.substring(0, 2).toUpperCase() : "UA";
@@ -88,6 +164,8 @@ export default function FeedPage() {
         </div>
     );
   }
+  
+  const isAdmin = user?.email === ADMIN_EMAIL;
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] lg:grid-cols-[280px_1fr_280px] gap-8 py-6">
@@ -216,13 +294,12 @@ export default function FeedPage() {
                 </div>
               </div>
 
-              <Button onClick={handlePost} size="lg" className="w-full font-bold" disabled={!user || (!newPostContent.trim() && !previewImage)}>
-                Postar
+              <Button onClick={handlePost} size="lg" className="w-full font-bold" disabled={isPosting || !user || (!newPostContent.trim() && !previewImage)}>
+                {isPosting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Postar'}
               </Button>
             </div>
           </DialogContent>
         </Dialog>
-
 
         <div className="space-y-6">
           {posts.length > 0 ? posts.map((post) => (
@@ -236,10 +313,12 @@ export default function FeedPage() {
                     </Avatar>
                     <div>
                       <p className="font-semibold">{post.author.name}</p>
-                      <p className="text-xs text-muted-foreground">{post.time}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {post.createdAt ? formatDistanceToNow(post.createdAt.toDate(), { addSuffix: true, locale: ptBR }) : 'agora mesmo'}
+                      </p>
                     </div>
                   </div>
-                   {isAdmin && (
+                   {(isAdmin || user?.uid === post.author.uid) && (
                     <AlertDialog>
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -265,7 +344,7 @@ export default function FeedPage() {
                             </AlertDialogHeader>
                             <AlertDialogFooter>
                               <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                              <AlertDialogAction onClick={() => handleDeletePost(post.id)} className="bg-destructive hover:bg-destructive/90">
+                              <AlertDialogAction onClick={() => handleDeletePost(post)} className="bg-destructive hover:bg-destructive/90">
                                 Sim, excluir postagem
                               </AlertDialogAction>
                             </AlertDialogFooter>
@@ -275,7 +354,7 @@ export default function FeedPage() {
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
-                <p>{post.content}</p>
+                <p className="whitespace-pre-wrap">{post.content}</p>
                 {post.imageUrl && (
                   <div className="rounded-lg overflow-hidden border">
                     <Image
@@ -284,20 +363,19 @@ export default function FeedPage() {
                       width={600}
                       height={400}
                       className="w-full h-auto object-cover"
-                      data-ai-hint={post.imageHint || ''}
                     />
                   </div>
                 )}
               </CardContent>
               <CardFooter className="flex justify-between items-center border-t pt-4">
                   <div className="flex gap-4">
-                      <Button variant="ghost" size="sm" className="flex items-center gap-2">
-                          <ThumbsUp />
-                          <span>{post.likes} Curtir</span>
+                      <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleLikePost(post.id)}>
+                          <ThumbsUp className={cn(user && post.likes.includes(user.uid) && 'text-primary fill-primary')} />
+                          <span>{post.likes.length} Curtir</span>
                       </Button>
                       <Button variant="ghost" size="sm" className="flex items-center gap-2">
                           <MessageCircle />
-                          <span>{post.comments} Comentar</span>
+                          <span>{post.comments.length} Comentar</span>
                       </Button>
                   </div>
                   <Button variant="ghost" size="sm" className="flex items-center gap-2">

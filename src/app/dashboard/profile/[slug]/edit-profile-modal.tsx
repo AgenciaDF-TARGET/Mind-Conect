@@ -39,11 +39,11 @@ interface EditProfileModalProps {
 export default function EditProfileModal({ isOpen, onClose, onSave, profileData }: EditProfileModalProps) {
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
-    defaultValues: profileData,
+    values: profileData, // Use values instead of defaultValues to reflect live changes
     mode: 'onChange',
   });
   
-  const { watch, setValue } = form;
+  const { watch, setValue, trigger } = form;
   const skills = watch('skills', []);
 
   const handleSkillKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
