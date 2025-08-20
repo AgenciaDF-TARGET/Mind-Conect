@@ -8,7 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from '@/components/ui/label';
-import { Edit, Plus, ThumbsUp, MessageSquare, Loader2, Camera, UserCircle } from "lucide-react";
+import { Edit, Plus, ThumbsUp, MessageSquare, Loader2, Camera, Save } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import EditProfileModal from './edit-profile-modal';
@@ -44,8 +44,12 @@ export default function ProfilePage() {
   const { user, loading, setUser } = useUser();
   const [profileData, setProfileData] = useState<ProfileData | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [newAvatarDataUrl, setNewAvatarDataUrl] = useState<string | null>(null);
   
+  const [newAvatarDataUrl, setNewAvatarDataUrl] = useState<string | null>(null);
+  const [newCoverDataUrl, setNewCoverDataUrl] = useState<string | null>(null);
+  const [isSavingAvatar, setIsSavingAvatar] = useState(false);
+  const [isSavingCover, setIsSavingCover] = useState(false);
+
   const slug = typeof params.slug === 'string' ? params.slug : '';
   const isCurrentUser = slug === 'usuario-atual';
 
@@ -60,13 +64,9 @@ export default function ProfilePage() {
                 avatarUrl: user.photoURL || `https://placehold.co/150x150.png`,
             });
         } else {
-            // Not logged in, redirect from current user's page
             router.push('/');
         }
     } else {
-        // Here you would fetch profile data for other users based on slug
-        // For now, it shows a placeholder or redirects
-        // This part is not implemented as we've cleared mock data
         router.push('/dashboard/conexoes');
     }
   }, [user, loading, isCurrentUser, slug, router]);
@@ -80,27 +80,16 @@ export default function ProfilePage() {
         try {
             await updateProfile(currentUser, { 
               displayName: updatedData.name,
-              photoURL: newAvatarDataUrl ?? currentUser.photoURL,
             });
             
-            // This forces a refresh of the user object in the context and elsewhere
             await currentUser.reload();
             const refreshedUser = auth.currentUser;
-
-            if (refreshedUser) {
-              setUser(refreshedUser);
-            }
+            if (refreshedUser) setUser(refreshedUser);
             
             setProfileData(prevData => {
               if (!prevData) return null;
-              return {
-                ...prevData,
-                name: updatedData.name, 
-                avatarUrl: newAvatarDataUrl ?? prevData.avatarUrl,
-                ...updatedData,
-              };
+              return { ...prevData, ...updatedData, name: refreshedUser?.displayName || updatedData.name };
             });
-            setNewAvatarDataUrl(null); // Clear the temporary avatar
 
             toast({
                 title: "Sucesso!",
@@ -123,31 +112,68 @@ export default function ProfilePage() {
     if (file && profileData) {
       const reader = new FileReader();
       reader.onloadend = () => {
-        setProfileData({ ...profileData, coverUrl: reader.result as string });
-        toast({
-          title: "Capa atualizada!",
-          description: "Sua nova foto de capa foi carregada. (Apenas visualização)",
-        });
+        const dataUrl = reader.result as string;
+        setNewCoverDataUrl(dataUrl);
+        setProfileData({ ...profileData, coverUrl: dataUrl });
       };
       reader.readAsDataURL(file);
     }
   };
 
-  const handleAvatarImageChange = async (event: ChangeEvent<HTMLInputElement>) => {
+  const handleAvatarImageChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file && user && profileData) {
+    if (file && profileData) {
       const reader = new FileReader();
-      reader.onloadend = async () => {
+      reader.onloadend = () => {
         const dataUrl = reader.result as string;
-        setNewAvatarDataUrl(dataUrl); // Store new avatar temporarily
-        setProfileData({ ...profileData, avatarUrl: dataUrl }); // Update UI for preview
-        toast({
-          title: "Pré-visualização da foto!",
-          description: "Sua nova foto será salva quando você editar e salvar seu perfil.",
-        });
+        setNewAvatarDataUrl(dataUrl);
+        setProfileData({ ...profileData, avatarUrl: dataUrl });
       };
       reader.readAsDataURL(file);
     }
+  };
+
+  const handleSaveAvatar = async () => {
+    const auth = getAuth();
+    const currentUser = auth.currentUser;
+    if (!currentUser || !newAvatarDataUrl) return;
+
+    setIsSavingAvatar(true);
+    try {
+        await updateProfile(currentUser, { photoURL: newAvatarDataUrl });
+        await currentUser.reload();
+        const refreshedUser = auth.currentUser;
+        if (refreshedUser) setUser(refreshedUser);
+
+        setNewAvatarDataUrl(null);
+        toast({
+            title: "Foto de perfil salva!",
+            description: "Sua nova foto de perfil foi atualizada.",
+        });
+    } catch (error) {
+        console.error("Erro ao salvar a foto de perfil:", error);
+        toast({
+            title: "Erro",
+            description: "Não foi possível salvar sua nova foto de perfil.",
+            variant: "destructive",
+        });
+    } finally {
+        setIsSavingAvatar(false);
+    }
+  };
+  
+  const handleSaveCover = async () => {
+    if (!newCoverDataUrl) return;
+    setIsSavingCover(true);
+    // In a real app, you would upload this to a storage service.
+    // For now, we just confirm it locally.
+    await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate upload
+    setNewCoverDataUrl(null);
+    setIsSavingCover(false);
+    toast({
+        title: "Foto de capa salva!",
+        description: "Sua nova foto de capa foi salva (apenas visualização).",
+    });
   };
 
   if (loading || !profileData) {
@@ -173,23 +199,31 @@ export default function ProfilePage() {
                     <Camera className="h-5 w-5" />
                   </Label>
                 </Button>
+                {newCoverDataUrl && (
+                    <Button onClick={handleSaveCover} disabled={isSavingCover} size="sm" className="absolute bottom-4 right-4">
+                        {isSavingCover ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                        Salvar capa
+                    </Button>
+                )}
               </>
             )}
             <div className="absolute -bottom-16 left-6">
-              <Avatar className="h-32 w-32 border-4 border-background">
-                  <AvatarImage src={profileData.avatarUrl} alt={profileData.name} data-ai-hint="person avatar" />
-                  <AvatarFallback>{profileAvatarFallback}</AvatarFallback>
-              </Avatar>
-               {isCurrentUser && (
-                 <>
-                  <input type="file" id="avatar-upload" className="hidden" accept="image/*" onChange={handleAvatarImageChange} />
-                  <Button asChild variant="outline" size="icon" className="absolute bottom-2 right-2 bg-black/50 hover:bg-black/70 border-white/50 text-white hover:text-white rounded-full h-8 w-8">
-                    <Label htmlFor="avatar-upload" className="cursor-pointer flex items-center justify-center w-full h-full">
-                      <Camera className="h-4 w-4" />
-                    </Label>
-                  </Button>
-                 </>
-               )}
+              <div className="relative">
+                <Avatar className="h-32 w-32 border-4 border-background">
+                    <AvatarImage src={profileData.avatarUrl} alt={profileData.name} data-ai-hint="person avatar" />
+                    <AvatarFallback>{profileAvatarFallback}</AvatarFallback>
+                </Avatar>
+                {isCurrentUser && (
+                  <>
+                    <input type="file" id="avatar-upload" className="hidden" accept="image/*" onChange={handleAvatarImageChange} />
+                    <Button asChild variant="outline" size="icon" className="absolute bottom-2 right-2 bg-black/50 hover:bg-black/70 border-white/50 text-white hover:text-white rounded-full h-8 w-8">
+                      <Label htmlFor="avatar-upload" className="cursor-pointer flex items-center justify-center w-full h-full">
+                        <Camera className="h-4 w-4" />
+                      </Label>
+                    </Button>
+                  </>
+                )}
+              </div>
             </div>
         </div>
         <CardHeader className="pt-20">
@@ -198,6 +232,12 @@ export default function ProfilePage() {
               <CardTitle className="text-3xl">{profileData.name}</CardTitle>
               <p className="text-muted-foreground">{profileData.title}</p>
               <p className="text-sm text-muted-foreground mt-1">{profileData.location} &middot; <Link href="/dashboard/conexoes" className="text-primary font-semibold hover:underline">{profileData.connections} conexões</Link></p>
+               {isCurrentUser && newAvatarDataUrl && (
+                  <Button onClick={handleSaveAvatar} disabled={isSavingAvatar} size="sm" className="mt-4">
+                      {isSavingAvatar ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                      Salvar foto de perfil
+                  </Button>
+              )}
             </div>
             {isCurrentUser ? (
                  <Button variant="outline" onClick={() => setIsModalOpen(true)}><Edit className="mr-2" /> Editar Perfil</Button>
