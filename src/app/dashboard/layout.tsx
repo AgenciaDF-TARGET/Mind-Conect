@@ -20,6 +20,7 @@ import {
   Users,
   Shield,
   ShieldCheck,
+  PlusCircle,
 } from 'lucide-react'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -52,8 +53,16 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
     { href: '/dashboard/chat', icon: MessageSquare, label: 'Chat' },
     { href: '/dashboard/eventos', icon: Calendar, label: 'Eventos' },
     { href: '/dashboard/marketplace', icon: Store, label: 'Marketplace' },
-    { href: '/dashboard/profile/usuario-atual', icon: User, label: 'Perfil' },
   ]
+  
+  const mobileNavItems = [
+     { href: '/dashboard/feed', icon: Home, label: 'Início' },
+     { href: '/dashboard/conexoes', icon: Users, label: 'Minha rede' },
+     { href: '/dashboard/feed#post', icon: PlusCircle, label: 'Publicação' }, // Placeholder link
+     { href: '#', icon: Bell, label: 'Notificações' },
+     { href: '/dashboard/marketplace', icon: Store, label: 'Vagas' }, // Reusing Marketplace as Jobs for now
+  ]
+
 
   const userAvatarFallback = user?.displayName ? user.displayName.substring(0, 2).toUpperCase() : "US";
   const isAdmin = user?.email === ADMIN_EMAIL;
@@ -61,22 +70,22 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
       <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6">
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-2 md:gap-6">
            <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
                 <Home className="h-6 w-6" />
-                <span className="text-lg">ConectaMente</span>
+                <span className="hidden text-lg md:block">ConectaMente</span>
             </Link>
           <div className="relative flex-1">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               type="search"
               placeholder="Pesquisar..."
-              className="pl-8 sm:w-[300px] md:w-[200px] lg:w-[300px] bg-muted"
+              className="pl-8 w-full sm:w-[300px] md:w-[200px] lg:w-[300px] bg-muted"
             />
           </div>
         </div>
         
-        <nav className="ml-auto flex items-center gap-2">
+        <nav className="ml-auto hidden items-center gap-2 md:flex">
             {navItems.map((item) => (
               <Link
                 key={item.href}
@@ -92,17 +101,21 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
             ))}
         </nav>
         
-        <div className="flex items-center gap-4">
-           <Button variant="ghost" size="icon" className="rounded-full">
+        <div className="flex items-center gap-4 ml-auto md:ml-0">
+           <Button variant="ghost" size="icon" className="rounded-full hidden md:flex">
             <Bell className="h-5 w-5" />
             <span className="sr-only">Notificações</span>
           </Button>
+           <Button variant="ghost" size="icon" className="rounded-full md:hidden">
+            <MessageSquare className="h-5 w-5" />
+            <span className="sr-only">Chat</span>
+          </Button>
           {loading ? (
-             <Skeleton className="h-9 w-24 rounded-full" />
+             <Skeleton className="h-9 w-9 md:w-24 rounded-full" />
           ) : (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="relative h-9 w-auto gap-2 px-2 rounded-full">
+                <Button variant="ghost" className="relative h-9 w-auto gap-2 px-0 md:px-2 rounded-full">
                   <Avatar className="h-8 w-8">
                     <AvatarImage src={user?.photoURL || "https://placehold.co/100x100.png"} alt="@usuario" data-ai-hint="person avatar" />
                     <AvatarFallback>{userAvatarFallback}</AvatarFallback>
@@ -151,11 +164,30 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
           )}
         </div>
       </header>
-      <main className="flex-1 p-4 sm:px-6 sm:py-0 md:gap-8">
+      <main className="flex-1 p-4 sm:px-6 sm:py-0 md:gap-8 mb-16 md:mb-0">
           <div className="mx-auto grid w-full max-w-6xl gap-2">
             {children}
           </div>
       </main>
+
+      {/* Mobile Bottom Navigation */}
+      <footer className="fixed bottom-0 left-0 right-0 z-40 border-t bg-background md:hidden">
+        <nav className="flex items-center justify-around h-16">
+           {mobileNavItems.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  "flex flex-col items-center justify-center gap-1 w-full h-full text-muted-foreground transition-colors hover:text-foreground",
+                  isActive(item.href) && "text-primary"
+                )}
+              >
+                <item.icon className="h-6 w-6" />
+                <span className="text-xs font-medium text-center">{item.label}</span>
+              </Link>
+            ))}
+        </nav>
+      </footer>
     </div>
   )
 }
