@@ -50,14 +50,16 @@ export default function UserManagementPage() {
   useEffect(() => {
     if (isAuthorized) {
         const unsubscribe = onSnapshot(collection(db, "users"), (snapshot) => {
-            const usersData: ManagedUser[] = snapshot.docs.map(doc => ({
-                id: doc.id,
-                name: doc.data().name || 'N/A',
-                email: doc.data().email,
-                status: doc.data().status || 'Active',
-                avatarUrl: doc.data().avatarUrl || `https://placehold.co/100x100.png`,
-                fallback: doc.data().name ? doc.data().name.substring(0, 2) : 'N/A',
-            }));
+            const usersData: ManagedUser[] = snapshot.docs
+                .map(doc => ({
+                    id: doc.id,
+                    name: doc.data().name || 'N/A',
+                    email: doc.data().email,
+                    status: doc.data().status || 'Active',
+                    avatarUrl: doc.data().avatarUrl || `https://placehold.co/100x100.png`,
+                    fallback: doc.data().name ? doc.data().name.substring(0, 2) : 'N/A',
+                }))
+                .filter(u => u.email !== ADMIN_EMAIL); // Filtra o admin da lista
             setUsers(usersData);
         });
         return () => unsubscribe();
@@ -190,7 +192,7 @@ export default function UserManagementPage() {
           </div>
         </CardHeader>
         <CardContent>
-         {users.length > 1 ? ( // Check for more than just the admin
+         {users.length > 0 ? ( 
           <Table>
             <TableHeader>
               <TableRow>
