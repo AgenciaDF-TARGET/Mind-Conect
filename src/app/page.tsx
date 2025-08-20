@@ -6,9 +6,8 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { doc, setDoc, getDoc } from "firebase/firestore"; 
-import { app, db } from '@/lib/firebase';
+import { getAuth, signInWithEmailAndPassword } from 'firebase/auth';
+import { app } from '@/lib/firebase';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -38,48 +37,6 @@ export default function LoginPage() {
   });
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    // Proactively create admin user if it doesn't exist
-    if (values.email === ADMIN_EMAIL && values.password.length >= 6) {
-      try {
-        const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
-        const user = userCredential.user;
-        await updateProfile(user, { 
-          displayName: "Administrador",
-          photoURL: `https://placehold.co/150x150.png`,
-        });
-
-        await setDoc(doc(db, "users", user.uid), {
-            name: "Administrador",
-            email: values.email,
-            title: "Administrador da Plataforma",
-            location: "Brasil",
-            about: "Responsável pela administração da plataforma ConectaMente.",
-            skills: ["Gerenciamento", "Firebase", "React", "Next.js"],
-            connections: [],
-            coverUrl: "https://placehold.co/800x200.png",
-            avatarUrl: `https://placehold.co/150x150.png`,
-            status: 'Active',
-        });
-        
-        toast({
-          title: "Conta de Admin Criada!",
-          description: "A conta de administrador foi criada com sucesso.",
-        });
-
-      } catch (error: any) {
-        // If user already exists, we ignore the error and proceed to login
-        if (error.code !== 'auth/email-already-in-use') {
-          toast({
-            title: "Erro na criação do Admin",
-            description: "Não foi possível criar a conta de administrador.",
-            variant: "destructive",
-          });
-          return;
-        }
-      }
-    }
-
-    // Proceed with login attempt
     try {
       const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
       toast({
