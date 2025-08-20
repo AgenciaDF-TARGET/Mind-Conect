@@ -52,7 +52,7 @@ export default function LoginPage() {
     } catch (error: any) {
       // Logic to auto-create admin user if it doesn't exist
       if (
-        (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') &&
+        (error.code === 'auth/user-not-found') &&
         values.email === ADMIN_EMAIL &&
         values.password.length >= 6
       ) {
