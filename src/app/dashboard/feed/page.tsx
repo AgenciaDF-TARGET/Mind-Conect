@@ -1,7 +1,7 @@
 
 'use client'
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,19 +9,31 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
-import { ThumbsUp, MessageCircle, Share2, ImageIcon, Users, Smile, MapPin, GitCommit, MoreHorizontal, X, Video, Loader2, Trash2, Newspaper } from "lucide-react";
+import { ThumbsUp, MessageCircle, Share2, ImageIcon, Users, Smile, MapPin, GitCommit, MoreHorizontal, X, Video, Loader2, Trash2, Newspaper, Send } from "lucide-react";
 import Image from "next/image";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useUser } from "@/contexts/user-context";
 import { useToast } from "@/hooks/use-toast";
 import { db, storage } from "@/lib/firebase";
-import { collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, doc, deleteDoc, updateDoc, arrayUnion, arrayRemove } from "firebase/firestore";
+import { collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, doc, deleteDoc, updateDoc, arrayUnion, arrayRemove, Timestamp } from "firebase/firestore";
 import { ref, uploadString, getDownloadURL, deleteObject } from 'firebase/storage';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from "@/lib/utils";
 import imageCompression from 'browser-image-compression';
+import Link from "next/link";
+
+interface Comment {
+    id: string;
+    author: {
+        uid: string;
+        name: string;
+        avatarUrl: string;
+    };
+    text: string;
+    createdAt: Timestamp;
+}
 
 interface Post {
   id: string;
@@ -36,7 +48,7 @@ interface Post {
   imageUrl?: string;
   imagePath?: string;
   likes: string[];
-  comments: any[];
+  comments: Comment[];
 }
 
 const ADMIN_EMAIL = 'admin@conectamente.com';
@@ -49,6 +61,11 @@ export default function FeedPage() {
   const { user, loading } = useUser();
   const { toast } = useToast();
   const [isPosting, setIsPosting] = useState(false);
+  
+  const [activeCommentSection, setActiveCommentSection] = useState<string | null>(null);
+  const [commentText, setCommentText] = useState("");
+  const [isCommenting, setIsCommenting] = useState(false);
+  const commentInputRef = useRef<HTMLInputElement>(null);
 
 
   useEffect(() => {
@@ -126,6 +143,36 @@ export default function FeedPage() {
         });
     }
   };
+  
+  const handleAddComment = async (postId: string) => {
+    if (!commentText.trim() || !user || !user.displayName || !user.photoURL) return;
+    
+    setIsCommenting(true);
+    const postRef = doc(db, "posts", postId);
+    
+    const newComment = {
+        id: new Date().toISOString() + user.uid, // Simple unique ID
+        author: {
+            uid: user.uid,
+            name: user.displayName,
+            avatarUrl: user.photoURL,
+        },
+        text: commentText,
+        createdAt: Timestamp.now(),
+    };
+
+    try {
+        await updateDoc(postRef, {
+            comments: arrayUnion(newComment)
+        });
+        setCommentText("");
+    } catch (error) {
+        console.error("Error adding comment:", error);
+        toast({ title: "Erro", description: "Não foi possível adicionar o comentário.", variant: "destructive"});
+    } finally {
+        setIsCommenting(false);
+    }
+  };
 
   const handleImageChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -177,6 +224,16 @@ export default function FeedPage() {
     } catch(error) {
         console.error("Error deleting post:", error);
         toast({ title: "Erro", description: "Não foi possível excluir a postagem.", variant: "destructive" });
+    }
+  };
+  
+  const toggleCommentSection = (postId: string) => {
+    if (activeCommentSection === postId) {
+      setActiveCommentSection(null);
+    } else {
+      setActiveCommentSection(postId);
+      // Wait for state to update and section to render before focusing
+      setTimeout(() => commentInputRef.current?.focus(), 0);
     }
   };
 
@@ -403,21 +460,69 @@ export default function FeedPage() {
                   </div>
                 )}
               </CardContent>
-              <CardFooter className="flex justify-between items-center border-t pt-4">
-                  <div className="flex gap-4">
-                      <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleLikePost(post.id)}>
-                          <ThumbsUp className={cn(user && post.likes.includes(user.uid) && 'text-primary fill-primary')} />
-                          <span>{post.likes.length} Curtir</span>
-                      </Button>
+              <CardFooter className="flex flex-col items-start gap-4 border-t pt-4">
+                  <div className="flex justify-between items-center w-full">
+                      <div className="flex gap-4">
+                          <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleLikePost(post.id)}>
+                              <ThumbsUp className={cn(user && post.likes.includes(user.uid) && 'text-primary fill-primary')} />
+                              <span>{post.likes.length} Curtir</span>
+                          </Button>
+                          <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => toggleCommentSection(post.id)}>
+                              <MessageCircle />
+                              <span>{post.comments.length} Comentar</span>
+                          </Button>
+                      </div>
                       <Button variant="ghost" size="sm" className="flex items-center gap-2">
-                          <MessageCircle />
-                          <span>{post.comments.length} Comentar</span>
+                          <Share2 />
+                          <span>Compartilhar</span>
                       </Button>
                   </div>
-                  <Button variant="ghost" size="sm" className="flex items-center gap-2">
-                      <Share2 />
-                      <span>Compartilhar</span>
-                  </Button>
+                  {activeCommentSection === post.id && (
+                    <div className="w-full space-y-4 pt-4 border-t">
+                      {/* Add Comment Form */}
+                      <div className="flex items-start gap-4">
+                          <Avatar className="h-8 w-8">
+                              <AvatarImage src={user?.photoURL || ""} alt={user?.displayName || ""} data-ai-hint="person avatar"/>
+                              <AvatarFallback>{userAvatarFallback}</AvatarFallback>
+                          </Avatar>
+                          <form onSubmit={(e) => { e.preventDefault(); handleAddComment(post.id); }} className="flex-1 flex gap-2">
+                              <Input
+                                  ref={commentInputRef}
+                                  placeholder="Adicione um comentário..."
+                                  className="h-9"
+                                  value={commentText}
+                                  onChange={(e) => setCommentText(e.target.value)}
+                                  disabled={isCommenting}
+                              />
+                              <Button size="icon" className="h-9 w-9" disabled={!commentText.trim() || isCommenting}>
+                                  {isCommenting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                              </Button>
+                          </form>
+                      </div>
+                      {/* Comments List */}
+                      <div className="space-y-3">
+                          {post.comments.sort((a,b) => b.createdAt.toDate().getTime() - a.createdAt.toDate().getTime()).map(comment => (
+                              <div key={comment.id} className="flex items-start gap-3">
+                                  <Avatar className="h-8 w-8">
+                                      <AvatarImage src={comment.author.avatarUrl} alt={comment.author.name} data-ai-hint="person avatar" />
+                                      <AvatarFallback>{comment.author.name.substring(0,2)}</AvatarFallback>
+                                  </Avatar>
+                                  <div className="bg-muted rounded-lg px-3 py-2 text-sm flex-1">
+                                      <div className="flex justify-between items-center">
+                                        <Link href={`/dashboard/profile/${comment.author.uid}`} className="font-semibold hover:underline">
+                                          {comment.author.name}
+                                        </Link>
+                                        <p className="text-xs text-muted-foreground">
+                                            {formatDistanceToNow(comment.createdAt.toDate(), { locale: ptBR, addSuffix: true })}
+                                        </p>
+                                      </div>
+                                      <p className="mt-1">{comment.text}</p>
+                                  </div>
+                              </div>
+                          ))}
+                      </div>
+                    </div>
+                  )}
               </CardFooter>
             </Card>
           )) : (
@@ -454,3 +559,5 @@ export default function FeedPage() {
     </div>
   );
 }
+
+    
