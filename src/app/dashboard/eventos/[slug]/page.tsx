@@ -2,6 +2,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { useParams } from 'next/navigation';
 import { Card, CardContent } from '@/components/ui/card';
 
 declare global {
@@ -10,16 +11,20 @@ declare global {
   }
 }
 
-export default function EventPage({ params }: { params: { slug: string } }) {
+export default function EventPage() {
+  const params = useParams();
+  const slug = typeof params.slug === 'string' ? params.slug : '';
   const jitsiContainerRef = useRef<HTMLDivElement>(null);
   const jitsiApiRef = useRef<any>(null);
 
-  const eventTitle = params.slug.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+  const eventTitle = slug.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
 
   useEffect(() => {
+    if (!slug) return;
+
     const domain = 'meet.jit.si';
     const options = {
-      roomName: params.slug,
+      roomName: slug,
       width: '100%',
       height: '100%',
       parentNode: jitsiContainerRef.current,
@@ -59,7 +64,7 @@ export default function EventPage({ params }: { params: { slug: string } }) {
       jitsiApiRef.current?.dispose();
       jitsiApiRef.current = null;
     };
-  }, [params.slug]);
+  }, [slug]);
 
   return (
     <div className="space-y-6 py-6">
