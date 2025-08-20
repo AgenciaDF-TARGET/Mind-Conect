@@ -58,8 +58,7 @@ export default function UserManagementPage() {
                     status: doc.data().status || 'Active',
                     avatarUrl: doc.data().avatarUrl || `https://placehold.co/100x100.png`,
                     fallback: doc.data().name ? doc.data().name.substring(0, 2) : 'N/A',
-                }))
-                .filter(u => u.email !== ADMIN_EMAIL); // Filtra o admin da lista
+                }));
             setUsers(usersData);
         });
         return () => unsubscribe();
@@ -238,7 +237,7 @@ export default function UserManagementPage() {
                         </DropdownMenuItem>
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
-                             <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                             <DropdownMenuItem onSelect={(e) => e.preventDefault()} disabled={u.email === ADMIN_EMAIL}>
                                <Trash2 className="mr-2 h-4 w-4 text-destructive" />
                                <span className="text-destructive">Excluir</span>
                             </DropdownMenuItem>
@@ -277,3 +276,5 @@ export default function UserManagementPage() {
     </div>
   );
 }
+
+    
