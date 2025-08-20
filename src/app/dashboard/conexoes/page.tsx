@@ -1,18 +1,18 @@
 
 'use client';
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Search, UserPlus, BrainCircuit, Loader2, UserX, MessageSquare, UserCheck } from "lucide-react";
+import { Search, UserPlus, BrainCircuit, Loader2, UserX, MessageSquare } from "lucide-react";
 import Link from "next/link";
 import { suggestConnections } from "./actions";
 import type { SuggestConnectionsInput } from "@/ai/flows/suggest-connection";
 import { useUser } from "@/contexts/user-context";
-import { collection, doc, getDocs, updateDoc, arrayUnion, arrayRemove, where, query, limit, startAt, endAt, orderBy } from "firebase/firestore";
+import { collection, doc, getDocs, updateDoc, arrayUnion, arrayRemove, where, query, limit, startAt, endAt, orderBy, documentId } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useDebounce } from "@/hooks/use-debounce";
 
@@ -30,7 +30,7 @@ const generateSlug = (id: string) => {
 }
 
 export default function ConnectionsPage() {
-  const { user, profile } = useUser();
+  const { user, profile, loading: userLoading } = useUser();
   const [suggestedUsers, setSuggestedUsers] = useState<UserProfile[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [connections, setConnections] = useState<UserProfile[]>([]);
@@ -42,28 +42,65 @@ export default function ConnectionsPage() {
   const [isSearching, setIsSearching] = useState(false);
   const [activeTab, setActiveTab] = useState("suggestions");
 
+  const fetchConnections = useCallback(async () => {
+    if (user && profile?.connections && profile.connections.length > 0) {
+        const usersRef = collection(db, "users");
+        // Firestore 'in' query is limited to 30 elements. Chunk if needed.
+        const q = query(usersRef, where(documentId(), 'in', profile.connections.slice(0, 30)));
+        const querySnapshot = await getDocs(q);
+        const connectionsData: UserProfile[] = querySnapshot.docs.map(doc => ({
+            id: doc.id,
+            name: doc.data().name,
+            title: doc.data().title,
+            avatarUrl: doc.data().avatarUrl,
+        }));
+        setConnections(connectionsData);
+    } else {
+        setConnections([]);
+    }
+  }, [user, profile?.connections]);
 
-  useEffect(() => {
-    if (user && profile?.connections) {
-        const fetchConnections = async () => {
-            if (profile.connections!.length === 0) {
-                setConnections([]);
-                return;
-            };
+  const fetchInitialSuggestions = useCallback(async () => {
+    if (user && profile) {
+        setIsLoading(true);
+        try {
             const usersRef = collection(db, "users");
-            const q = query(usersRef, where('__name__', 'in', profile.connections));
+            const exclusions = [user.uid, ...(profile.connections || [])];
+            let q;
+
+            if (exclusions.length > 0) {
+                 // Firestore 'not-in' query is limited to 10 elements.
+                q = query(usersRef, where(documentId(), 'not-in', exclusions.slice(0, 10)), limit(9));
+            } else {
+                q = query(usersRef, limit(9));
+            }
+
             const querySnapshot = await getDocs(q);
-            const connectionsData: UserProfile[] = querySnapshot.docs.map(doc => ({
-                id: doc.id,
-                name: doc.data().name,
-                title: doc.data().title,
-                avatarUrl: doc.data().avatarUrl,
-            }));
-            setConnections(connectionsData);
-        };
-        fetchConnections();
+            const initialSuggestions = querySnapshot.docs
+                .map(doc => ({
+                    id: doc.id,
+                    name: doc.data().name,
+                    title: doc.data().title,
+                    avatarUrl: doc.data().avatarUrl,
+                    reason: "Recomendado para você"
+                }));
+            
+            // Filter again client-side to ensure current user is not included if not-in fails
+            setSuggestedUsers(initialSuggestions.filter(u => u.id !== user.uid));
+        } catch (error) {
+            console.error("Error fetching initial suggestions:", error);
+        } finally {
+            setIsLoading(false);
+        }
     }
   }, [user, profile]);
+
+  useEffect(() => {
+    if (!userLoading && user && profile) {
+        fetchConnections();
+        fetchInitialSuggestions();
+    }
+  }, [userLoading, user, profile, fetchConnections, fetchInitialSuggestions]);
 
   useEffect(() => {
     const performSearch = async () => {
@@ -110,18 +147,21 @@ export default function ConnectionsPage() {
         };
         const result = await suggestConnections(input);
         
-        // For simplicity, fetching random users from Firestore as suggestions
+        // This logic is a placeholder. For a real app, you'd match AI suggestions
+        // with actual users from your database.
         const usersRef = collection(db, "users");
-        const allOtherUsersQuery = query(usersRef, where('__name__', '!=', user.uid), limit(6));
+        const exclusions = [user.uid, ...(profile.connections || [])];
+        const allOtherUsersQuery = query(usersRef, where(documentId(), 'not-in', exclusions.slice(0,10)), limit(6));
+
         const querySnapshot = await getDocs(allOtherUsersQuery);
         const newSuggestions = querySnapshot.docs
-            .filter(doc => !profile.connections?.includes(doc.id))
             .map(doc => ({
                 id: doc.id,
                 name: doc.data().name,
                 title: doc.data().title,
                 avatarUrl: doc.data().avatarUrl,
-                reason: result.suggestions.find(s => s.name.split(' ')[0] === doc.data().name.split(' ')[0])?.reason || "Recomendado para você"
+                // Attempt to match AI reason with a fetched user
+                reason: result.suggestions.find(s => s.name.split(' ')[0] === doc.data().name.split(' ')[0])?.reason || "Sugerido pela IA para você"
             }));
 
         setSuggestedUsers(newSuggestions);
@@ -136,14 +176,15 @@ export default function ConnectionsPage() {
   const handleConnect = async (targetUserId: string) => {
     if (!user) return;
     const currentUserDocRef = doc(db, "users", user.uid);
-    const targetUserDocRef = doc(db, "users", targetUserId);
-
-    // Add to current user's connections
+    // No need to update target user, let's assume connection is one-way (following) for simplicity
+    
     await updateDoc(currentUserDocRef, { connections: arrayUnion(targetUserId) });
-    // Add current user to target's connections
-    await updateDoc(targetUserDocRef, { connections: arrayUnion(user.uid) });
 
-    // Move from suggestions to connections
+    // Optimistically update UI
+    const connectedUser = suggestedUsers.find(u => u.id === targetUserId) || searchResults.find(u => u.id === targetUserId);
+    if (connectedUser) {
+        setConnections(prev => [...prev, connectedUser]);
+    }
     setSuggestedUsers(prev => prev.filter(u => u.id !== targetUserId));
     setSearchResults(prev => prev.filter(u => u.id !== targetUserId));
   };
@@ -151,10 +192,11 @@ export default function ConnectionsPage() {
   const handleDisconnect = async (targetUserId: string) => {
     if (!user) return;
     const currentUserDocRef = doc(db, "users", user.uid);
-    const targetUserDocRef = doc(db, "users", targetUserId);
 
     await updateDoc(currentUserDocRef, { connections: arrayRemove(targetUserId) });
-    await updateDoc(targetUserDocRef, { connections: arrayRemove(user.uid) });
+    
+    // Optimistically update UI
+    setConnections(prev => prev.filter(c => c.id !== targetUserId));
   };
   
   const isConnected = (userId: string) => profile?.connections?.includes(userId);
@@ -243,32 +285,23 @@ export default function ConnectionsPage() {
             <TabsTrigger value="followers">Seguidores (0)</TabsTrigger>
             </TabsList>
             <TabsContent value="suggestions">
-                {suggestedUsers.length > 0 ? (
+                {isLoading ? (
+                    <div className="flex justify-center py-10">
+                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                    </div>
+                ) : suggestedUsers.length > 0 ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                         {suggestedUsers.map((sugUser) => <UserCard pUser={sugUser} key={sugUser.id} />)}
                     </div>
                 ) : (
-                    <p className="text-center text-muted-foreground py-10">Use a IA para gerar novas sugestões de conexão ou aguarde por novas recomendações.</p>
+                    <p className="text-center text-muted-foreground py-10">Não há novas sugestões no momento. Tente usar a IA!</p>
                 )}
             </TabsContent>
             <TabsContent value="following">
             {connections.length > 0 ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                         {connections.map((connUser) => (
-                            <Card key={connUser.id} className="flex flex-col items-center text-center p-6 shadow-lg hover:shadow-xl transition-shadow duration-300">
-                                <Link href={`/dashboard/profile/${generateSlug(connUser.id)}`} className="w-full">
-                                    <Avatar className="h-24 w-24 mb-4 mx-auto">
-                                        <AvatarImage src={connUser.avatarUrl} alt={connUser.name} data-ai-hint="person avatar" />
-                                        <AvatarFallback>{connUser.name.substring(0,2)}</AvatarFallback>
-                                    </Avatar>
-                                    <h3 className="font-semibold text-lg">{connUser.name}</h3>
-                                </Link>
-                                <p className="text-sm text-muted-foreground mb-4">{connUser.title}</p>
-                                <Button className="w-full" variant="secondary" onClick={() => handleDisconnect(connUser.id)}>
-                                    <UserX className="mr-2 h-4 w-4" />
-                                    Desconectar
-                                </Button>
-                            </Card>
+                           <UserCard pUser={connUser} key={connUser.id} />
                         ))}
                     </div>
             ) : (
