@@ -60,7 +60,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
      { href: '/dashboard/conexoes', icon: Users, label: 'Minha rede' },
      { href: '/dashboard/feed#post', icon: PlusCircle, label: 'Publicação' }, // Placeholder link
      { href: '#', icon: Bell, label: 'Notificações' },
-     { href: '/dashboard/marketplace', icon: Store, label: 'Vagas' }, // Reusing Marketplace as Jobs for now
+     { href: '/dashboard/marketplace', icon: Store, label: 'Marketplace' },
   ]
 
 
