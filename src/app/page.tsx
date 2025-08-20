@@ -65,9 +65,13 @@ export default function LoginPage() {
           router.push('/dashboard');
         } catch (creationError: any) {
           console.error("Erro ao criar conta de admin:", creationError);
-          toast({
+          let description = "Não foi possível criar a conta de administrador.";
+          if (creationError.code === 'auth/email-already-in-use') {
+            description = "E-mail ou senha inválidos. A conta de administrador já existe, mas a senha está incorreta.";
+          }
+           toast({
             title: "Erro na Criação da Conta",
-            description: "Não foi possível criar a conta de administrador. Verifique o console para mais detalhes.",
+            description: description,
             variant: "destructive",
           });
         }
