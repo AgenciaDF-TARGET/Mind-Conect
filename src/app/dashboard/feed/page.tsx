@@ -21,6 +21,7 @@ import { ref, uploadString, getDownloadURL, deleteObject } from 'firebase/storag
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from "@/lib/utils";
+import imageCompression from 'browser-image-compression';
 
 interface Post {
   id: string;
@@ -51,26 +52,24 @@ export default function FeedPage() {
 
 
   useEffect(() => {
-    // Only subscribe if the user is loaded
-    if (!loading && user) {
-        const q = query(collection(db, "posts"), orderBy("createdAt", "desc"));
-        const unsubscribe = onSnapshot(q, (querySnapshot) => {
-          const postsData: Post[] = [];
-          querySnapshot.forEach((doc) => {
-            postsData.push({ id: doc.id, ...doc.data() } as Post);
-          });
-          setPosts(postsData);
-        });
+    if (loading || !user) return;
+    
+    const q = query(collection(db, "posts"), orderBy("createdAt", "desc"));
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const postsData: Post[] = [];
+      querySnapshot.forEach((doc) => {
+        postsData.push({ id: doc.id, ...doc.data() } as Post);
+      });
+      setPosts(postsData);
+    });
 
-        return () => unsubscribe();
-    }
+    return () => unsubscribe();
   }, [loading, user]);
 
   const handlePost = async () => {
     if ((newPostContent.trim() === "" && !previewImage) || !user) return;
 
     setIsPosting(true);
-    // Close modal immediately for better UX
     setIsModalOpen(false);
 
     let imageUrl = '';
@@ -128,14 +127,33 @@ export default function FeedPage() {
     }
   };
 
-  const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file) {
+    if (!file) return;
+
+    const options = {
+      maxSizeMB: 1, // Max file size in MB
+      maxWidthOrHeight: 1920, // Max width or height
+      useWebWorker: true,
+    };
+
+    try {
+      const compressedFile = await imageCompression(file, options);
+      
       const reader = new FileReader();
       reader.onloadend = () => {
         setPreviewImage(reader.result as string);
       };
-      reader.readAsDataURL(file);
+      reader.readAsDataURL(compressedFile);
+
+    } catch (error) {
+      console.error('Error compressing image:', error);
+      toast({
+        title: "Erro de Imagem",
+        description: "Não foi possível processar a imagem. Tente uma imagem diferente.",
+        variant: "destructive",
+      });
+      setPreviewImage(null);
     }
   };
 
@@ -294,7 +312,7 @@ export default function FeedPage() {
                   <Label htmlFor="image-upload" className="cursor-pointer">
                     <ImageIcon className="h-6 w-6 text-green-500 hover:text-green-600" />
                   </Label>
-                  <Input id="image-upload" type="file" accept="image/*,video/*" className="hidden" onChange={handleImageChange} />
+                  <Input id="image-upload" type="file" accept="image/*" className="hidden" onChange={handleImageChange} />
                   <Users className="h-6 w-6 text-blue-500" />
                   <Smile className="h-6 w-6 text-yellow-500" />
                   <MapPin className="h-6 w-6 text-red-500" />
@@ -436,5 +454,3 @@ export default function FeedPage() {
     </div>
   );
 }
-
-    
