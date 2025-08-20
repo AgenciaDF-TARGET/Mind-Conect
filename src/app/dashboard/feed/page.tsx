@@ -90,13 +90,16 @@ export default function FeedPage() {
   }, [loading, user]);
 
   const handlePost = async () => {
-    if ((newPostContent.trim() === "" && !previewImage) || !user) return;
+    if ((!newPostContent.trim() && !previewImage) || !user) return;
 
     const currentContent = newPostContent;
     const currentPreviewImage = previewImage;
     const pendingPostId = `pending_${Date.now()}`;
-
+    
+    // Optimistic UI update
     setPendingPosts(prev => [...prev, { id: pendingPostId, content: currentContent, imagePreviewUrl: currentPreviewImage }]);
+    
+    // Reset form and close modal
     setIsModalOpen(false);
     setNewPostContent("");
     setPreviewImage(null);
@@ -127,11 +130,11 @@ export default function FeedPage() {
           likes: [],
           comments: [],
         });
-
     } catch (error) {
         console.error("Error creating post:", error);
-        toast({ title: "Erro", description: "Não foi possível criar a postagem.", variant: "destructive" });
+        toast({ title: "Erro", description: "Não foi possível criar a postagem. Por favor, verifique suas regras de segurança do Firebase Storage.", variant: "destructive" });
     } finally {
+        // Clean up optimistic UI
         setPendingPosts(prev => prev.filter(p => p.id !== pendingPostId));
     }
   };
@@ -189,8 +192,8 @@ export default function FeedPage() {
     if (!file) return;
 
     const options = {
-      maxSizeMB: 0.5, // Reduced file size for faster uploads
-      maxWidthOrHeight: 1280, // Standard web dimension
+      maxSizeMB: 0.5,
+      maxWidthOrHeight: 1280,
       useWebWorker: true,
     };
 
@@ -242,7 +245,6 @@ export default function FeedPage() {
       setActiveCommentSection(null);
     } else {
       setActiveCommentSection(postId);
-      // Wait for state to update and section to render before focusing
       setTimeout(() => commentInputRef.current?.focus(), 0);
     }
   };
