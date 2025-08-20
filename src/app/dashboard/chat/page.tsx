@@ -178,10 +178,6 @@ export default function ChatPage() {
             time: 'agora',
             online: false,
         };
-        // Avoid adding duplicates
-        if (!conversations.some(c => c.id === newConvo.id)) {
-            setConversations(prev => [newConvo, ...prev]);
-        }
         setSelectedConversation(newConvo);
       }
   };
