@@ -38,7 +38,7 @@ import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton';
 import { UserProvider, useUser } from '@/contexts/user-context';
 
-const ADMIN_EMAIL = 'admin@conectamente.com';
+const ADMIN_EMAIL = 'davi@dftarget.com.br';
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

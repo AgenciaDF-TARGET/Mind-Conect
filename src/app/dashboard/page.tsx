@@ -43,7 +43,7 @@ const chartConfig: ChartConfig = {
 const recentTransactions: any[] = []
 const popularServices: any[] = []
 
-const ADMIN_EMAIL = 'admin@conectamente.com';
+const ADMIN_EMAIL = 'davi@dftarget.com.br';
 
 export default function DashboardPage() {
   const { user, loading } = useUser();

@@ -57,7 +57,7 @@ interface PendingPost {
   imagePreviewUrl: string | null;
 }
 
-const ADMIN_EMAIL = 'admin@conectamente.com';
+const ADMIN_EMAIL = 'davi@dftarget.com.br';
 
 export default function FeedPage() {
   const [posts, setPosts] = useState<Post[]>([]);
@@ -133,8 +133,10 @@ export default function FeedPage() {
     } catch (error) {
         console.error("Error creating post:", error);
         toast({ title: "Erro", description: "Não foi possível criar a postagem. Por favor, verifique suas regras de segurança do Firebase Storage.", variant: "destructive" });
+        // Clean up optimistic UI on failure
+        setPendingPosts(prev => prev.filter(p => p.id !== pendingPostId));
     } finally {
-        // Clean up optimistic UI
+        // Clean up optimistic UI on success
         setPendingPosts(prev => prev.filter(p => p.id !== pendingPostId));
     }
   };
@@ -598,5 +600,3 @@ export default function FeedPage() {
     </div>
   );
 }
-
-    

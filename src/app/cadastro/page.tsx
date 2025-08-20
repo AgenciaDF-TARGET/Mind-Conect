@@ -24,7 +24,7 @@ const formSchema = z.object({
   password: z.string().min(6, { message: "A senha deve ter pelo menos 6 caracteres." }),
 });
 
-const ADMIN_EMAIL = 'admin@conectamente.com';
+const ADMIN_EMAIL = 'davi@dftarget.com.br';
 
 export default function CadastroPage() {
   const router = useRouter();

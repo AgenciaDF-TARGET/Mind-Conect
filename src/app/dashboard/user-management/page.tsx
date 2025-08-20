@@ -27,7 +27,7 @@ interface ManagedUser {
   fallback: string;
 }
 
-const ADMIN_EMAIL = 'admin@conectamente.com';
+const ADMIN_EMAIL = 'davi@dftarget.com.br';
 
 export default function UserManagementPage() {
   const { user, loading } = useUser();

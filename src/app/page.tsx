@@ -22,7 +22,7 @@ const formSchema = z.object({
   password: z.string().min(1, { message: "A senha não pode estar em branco." }),
 });
 
-const ADMIN_EMAIL = 'admin@conectamente.com';
+const ADMIN_EMAIL = 'davi@dftarget.com.br';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -32,7 +32,7 @@ export default function LoginPage() {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      email: "admin@conectamente.com",
+      email: "davi@dftarget.com.br",
       password: "admin",
     },
   });
