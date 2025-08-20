@@ -38,31 +38,32 @@ export default function UserManagementPage() {
   const [isDeletingAll, setIsDeletingAll] = useState(false);
 
   useEffect(() => {
-    if (!loading) {
-      if (user?.email === ADMIN_EMAIL) {
-        setIsAuthorized(true);
-      } else {
-        router.replace('/dashboard/unauthorized');
-      }
+    if (loading) return;
+
+    if (user?.email === ADMIN_EMAIL) {
+      setIsAuthorized(true);
+    } else {
+      router.replace('/dashboard/unauthorized');
     }
   }, [user, loading, router]);
 
   useEffect(() => {
-    if (isAuthorized) {
-        const unsubscribe = onSnapshot(collection(db, "users"), (snapshot) => {
-            const usersData: ManagedUser[] = snapshot.docs
-                .map(doc => ({
-                    id: doc.id,
-                    name: doc.data().name || 'N/A',
-                    email: doc.data().email,
-                    status: doc.data().status || 'Active',
-                    avatarUrl: doc.data().avatarUrl || `https://placehold.co/100x100.png`,
-                    fallback: doc.data().name ? doc.data().name.substring(0, 2) : 'N/A',
-                }));
-            setUsers(usersData);
-        });
-        return () => unsubscribe();
-    }
+    if (!isAuthorized) return;
+
+    const unsubscribe = onSnapshot(collection(db, "users"), (snapshot) => {
+        const usersData: ManagedUser[] = snapshot.docs
+            .map(doc => ({
+                id: doc.id,
+                name: doc.data().name || 'N/A',
+                email: doc.data().email,
+                status: doc.data().status || 'Active',
+                avatarUrl: doc.data().avatarUrl || `https://placehold.co/100x100.png`,
+                fallback: doc.data().name ? doc.data().name.substring(0, 2) : 'N/A',
+            }));
+        setUsers(usersData);
+    });
+    
+    return () => unsubscribe();
   }, [isAuthorized]);
 
   const toggleUserStatus = async (userId: string) => {
@@ -123,6 +124,7 @@ export default function UserManagementPage() {
             title: "Nenhum usuário para excluir",
             description: "Não há usuários (exceto o administrador) para serem excluídos.",
         });
+        setIsDeletingAll(false);
         return;
       }
 
