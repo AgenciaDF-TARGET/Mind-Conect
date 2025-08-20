@@ -44,6 +44,7 @@ export default function ProfilePage() {
   const { user, loading, setUser } = useUser();
   const [profileData, setProfileData] = useState<ProfileData | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [newAvatarDataUrl, setNewAvatarDataUrl] = useState<string | null>(null);
   
   const slug = typeof params.slug === 'string' ? params.slug : '';
   const isCurrentUser = slug === 'usuario-atual';
@@ -77,10 +78,17 @@ export default function ProfilePage() {
 
     if (currentUser) {
         try {
-            await updateProfile(currentUser, { displayName: updatedData.name });
+            await updateProfile(currentUser, { 
+              displayName: updatedData.name,
+              photoURL: newAvatarDataUrl ?? currentUser.photoURL,
+            });
             
-            if (auth.currentUser) {
-              setUser(auth.currentUser);
+            // This forces a refresh of the user object in the context and elsewhere
+            await currentUser.reload();
+            const refreshedUser = auth.currentUser;
+
+            if (refreshedUser) {
+              setUser(refreshedUser);
             }
             
             setProfileData(prevData => {
@@ -88,9 +96,11 @@ export default function ProfilePage() {
               return {
                 ...prevData,
                 name: updatedData.name, 
+                avatarUrl: newAvatarDataUrl ?? prevData.avatarUrl,
                 ...updatedData,
               };
             });
+            setNewAvatarDataUrl(null); // Clear the temporary avatar
 
             toast({
                 title: "Sucesso!",
@@ -129,22 +139,12 @@ export default function ProfilePage() {
       const reader = new FileReader();
       reader.onloadend = async () => {
         const dataUrl = reader.result as string;
-        try {
-          setProfileData({ ...profileData, avatarUrl: dataUrl });
-          setUser({...user, photoURL: dataUrl});
-          
-          toast({
-            title: "Foto de perfil atualizada!",
-            description: "Sua nova foto de perfil está visível (Apenas visualização).",
-          });
-        } catch (error) {
-           console.error("Erro ao atualizar foto de perfil:", error);
-           toast({
-                title: "Erro",
-                description: "Não foi possível pré-visualizar sua foto de perfil.",
-                variant: "destructive",
-            });
-        }
+        setNewAvatarDataUrl(dataUrl); // Store new avatar temporarily
+        setProfileData({ ...profileData, avatarUrl: dataUrl }); // Update UI for preview
+        toast({
+          title: "Pré-visualização da foto!",
+          description: "Sua nova foto será salva quando você editar e salvar seu perfil.",
+        });
       };
       reader.readAsDataURL(file);
     }
@@ -157,10 +157,8 @@ export default function ProfilePage() {
         </div>
     );
   }
-
-  const profileName = isCurrentUser ? user?.displayName : profileData.name;
-  const profileAvatar = isCurrentUser ? user?.photoURL || profileData.avatarUrl : profileData.avatarUrl;
-  const profileAvatarFallback = profileName ? profileName.substring(0, 2).toUpperCase() : "US";
+  
+  const profileAvatarFallback = profileData.name ? profileData.name.substring(0, 2).toUpperCase() : "US";
 
   return (
     <div className="space-y-6 py-6">
@@ -179,7 +177,7 @@ export default function ProfilePage() {
             )}
             <div className="absolute -bottom-16 left-6">
               <Avatar className="h-32 w-32 border-4 border-background">
-                  <AvatarImage src={profileAvatar || "https://placehold.co/150x150.png"} alt={profileName || ""} data-ai-hint="person avatar" />
+                  <AvatarImage src={profileData.avatarUrl} alt={profileData.name} data-ai-hint="person avatar" />
                   <AvatarFallback>{profileAvatarFallback}</AvatarFallback>
               </Avatar>
                {isCurrentUser && (
