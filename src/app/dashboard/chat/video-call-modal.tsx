@@ -24,7 +24,8 @@ interface VideoCallModalProps {
 
 export default function VideoCallModal({ callee, onClose, callId: existingCallId }: VideoCallModalProps) {
     const { user } = useUser();
-    const videoRef = useRef<HTMLVideoElement>(null);
+    const localVideoRef = useRef<HTMLVideoElement>(null);
+    const remoteVideoRef = useRef<HTMLVideoElement>(null); // Placeholder for remote stream
     const [hasCameraPermission, setHasCameraPermission] = useState(false);
     const [isMuted, setIsMuted] = useState(false);
     const [isCameraOff, setIsCameraOff] = useState(false);
@@ -101,8 +102,8 @@ export default function VideoCallModal({ callee, onClose, callId: existingCallId
             const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
             setHasCameraPermission(true);
     
-            if (videoRef.current) {
-              videoRef.current.srcObject = stream;
+            if (localVideoRef.current) {
+              localVideoRef.current.srcObject = stream;
             }
           } catch (error) {
             console.error('Error accessing camera:', error);
@@ -120,8 +121,8 @@ export default function VideoCallModal({ callee, onClose, callId: existingCallId
 
         // Cleanup function to stop camera tracks when component unmounts
         return () => {
-            if (videoRef.current && videoRef.current.srcObject) {
-                const stream = videoRef.current.srcObject as MediaStream;
+            if (localVideoRef.current && localVideoRef.current.srcObject) {
+                const stream = localVideoRef.current.srcObject as MediaStream;
                 stream.getTracks().forEach(track => track.stop());
             }
         }
@@ -130,8 +131,6 @@ export default function VideoCallModal({ callee, onClose, callId: existingCallId
     const handleEndCall = async () => {
         if (callId) {
             const callDocRef = doc(db, 'calls', callId);
-            // Deleting the document is cleaner than setting status to 'ended'
-            // The listener on the other side will pick up the deletion and close the modal.
             await deleteDoc(callDocRef);
         }
         onClose(); // Close modal locally immediately
@@ -140,8 +139,8 @@ export default function VideoCallModal({ callee, onClose, callId: existingCallId
     const handleToggleMute = () => {
         const newMutedState = !isMuted;
         setIsMuted(newMutedState);
-        if (videoRef.current && videoRef.current.srcObject) {
-            const stream = videoRef.current.srcObject as MediaStream;
+        if (localVideoRef.current && localVideoRef.current.srcObject) {
+            const stream = localVideoRef.current.srcObject as MediaStream;
             stream.getAudioTracks().forEach(track => track.enabled = !newMutedState);
         }
     };
@@ -149,8 +148,8 @@ export default function VideoCallModal({ callee, onClose, callId: existingCallId
     const handleToggleCamera = () => {
         const newCameraOffState = !isCameraOff;
         setIsCameraOff(newCameraOffState);
-         if (videoRef.current && videoRef.current.srcObject) {
-            const stream = videoRef.current.srcObject as MediaStream;
+         if (localVideoRef.current && localVideoRef.current.srcObject) {
+            const stream = localVideoRef.current.srcObject as MediaStream;
             stream.getVideoTracks().forEach(track => track.enabled = !newCameraOffState);
         }
     };
@@ -166,9 +165,15 @@ export default function VideoCallModal({ callee, onClose, callId: existingCallId
 
 
     return (
-        <div className="fixed inset-0 z-50 bg-gray-800 text-white flex flex-col">
-            <video ref={videoRef} className="absolute inset-0 w-full h-full object-cover" autoPlay muted={isMuted}></video>
-            <div className="absolute inset-0 bg-black/40"></div>
+        <div className="fixed inset-0 z-50 bg-gray-900 text-white flex flex-col">
+            {/* Remote Video (Fullscreen Background) */}
+            <video ref={remoteVideoRef} className="absolute inset-0 w-full h-full object-cover bg-black" autoPlay playsInline></video>
+            <div className="absolute inset-0 bg-black/20"></div>
+
+             {/* Local Video (Picture-in-Picture) */}
+            <div className="absolute top-4 right-4 z-20">
+                <video ref={localVideoRef} className="w-32 h-48 md:w-48 md:h-64 object-cover rounded-lg shadow-lg border-2 border-white/20" autoPlay muted playsInline></video>
+            </div>
             
             <header className="relative z-10 p-4 flex justify-between items-start">
                 <div className="flex items-center gap-2">
@@ -187,16 +192,13 @@ export default function VideoCallModal({ callee, onClose, callId: existingCallId
                     <Button variant="ghost" size="icon" className="bg-black/50 hover:bg-black/70 rounded-full h-10 w-10">
                         <UserPlus className="h-5 w-5" />
                     </Button>
-                    <Button variant="ghost" size="icon" className="bg-black/50 hover:bg-black/70 rounded-full h-10 w-10" onClick={handleToggleCamera}>
-                        {isCameraOff ? <CameraOff className="h-5 w-5" /> : <Camera className="h-5 w-5" />}
-                    </Button>
                 </div>
             </header>
 
             <footer className="relative z-10 mt-auto p-6">
                 <div className="flex justify-center items-center gap-4 bg-gray-900/60 backdrop-blur-md rounded-full p-3 max-w-sm mx-auto">
-                     <Button variant="ghost" size="icon" className="rounded-full h-14 w-14 bg-white/20 hover:bg-white/30 text-white">
-                        <Video className="h-6 w-6" />
+                     <Button variant="ghost" size="icon" className="rounded-full h-14 w-14 bg-white/20 hover:bg-white/30 text-white" onClick={handleToggleCamera}>
+                        {isCameraOff ? <CameraOff className="h-6 w-6" /> : <Camera className="h-6 w-6" />}
                     </Button>
                     <Button variant="ghost" size="icon" className="rounded-full h-14 w-14 bg-white/20 hover:bg-white/30 text-white">
                         <Volume2 className="h-6 w-6" />
