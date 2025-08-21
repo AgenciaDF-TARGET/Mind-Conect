@@ -229,6 +229,17 @@ export default function FeedPage() {
     const file = event.target.files?.[0];
     if (!file) return;
 
+    // Check if the file is an image
+    if (!file.type.startsWith('image/')) {
+        toast({
+            title: "Arquivo Inválido",
+            description: "Por favor, selecione um arquivo de imagem válido.",
+            variant: "destructive",
+        });
+        setPreviewImage(null);
+        return;
+    }
+
     const options = {
       maxSizeMB: 0.5,
       maxWidthOrHeight: 1280,
