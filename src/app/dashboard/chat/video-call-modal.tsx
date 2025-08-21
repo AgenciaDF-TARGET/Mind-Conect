@@ -8,6 +8,7 @@ import { Camera, CameraOff, Expand, Mic, MicOff, Phone, UserPlus, Video, Volume2
 import { useUser } from '@/contexts/user-context';
 import { db } from '@/lib/firebase';
 import { collection, doc, onSnapshot, serverTimestamp, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+import Image from 'next/image';
 
 type Conversation = {
     id: string; // chatRoomId
@@ -25,7 +26,6 @@ interface VideoCallModalProps {
 export default function VideoCallModal({ callee, onClose, callId: existingCallId }: VideoCallModalProps) {
     const { user } = useUser();
     const localVideoRef = useRef<HTMLVideoElement>(null);
-    const remoteVideoRef = useRef<HTMLVideoElement>(null); // Placeholder for remote stream
     const [hasCameraPermission, setHasCameraPermission] = useState(false);
     const [isMuted, setIsMuted] = useState(false);
     const [isCameraOff, setIsCameraOff] = useState(false);
@@ -166,9 +166,17 @@ export default function VideoCallModal({ callee, onClose, callId: existingCallId
 
     return (
         <div className="fixed inset-0 z-50 bg-gray-900 text-white flex flex-col">
-            {/* Remote Video (Fullscreen Background) */}
-            <video ref={remoteVideoRef} className="absolute inset-0 w-full h-full object-cover bg-black" autoPlay playsInline></video>
-            <div className="absolute inset-0 bg-black/20"></div>
+            {/* Remote User Image (Fullscreen Background) */}
+            <div className="absolute inset-0 w-full h-full bg-black">
+                <Image 
+                    src={callee.avatarUrl} 
+                    alt={`Foto de ${callee.name}`} 
+                    fill={true}
+                    className="object-cover opacity-30 blur-sm" 
+                    data-ai-hint="person photo"
+                />
+            </div>
+            <div className="absolute inset-0 bg-black/40"></div>
 
              {/* Local Video (Picture-in-Picture) */}
             <div className="absolute top-4 right-4 z-20">
@@ -214,3 +222,5 @@ export default function VideoCallModal({ callee, onClose, callId: existingCallId
         </div>
     );
 }
+
+    
