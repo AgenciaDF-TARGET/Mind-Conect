@@ -79,6 +79,7 @@ export default function VideoCallModal({ callee, onClose, callId: existingCallId
                     onClose();
                 }
             } else {
+                // If the doc is deleted (e.g., by the other user ending the call), close the modal
                 onClose();
             }
         });
@@ -151,16 +152,18 @@ export default function VideoCallModal({ callee, onClose, callId: existingCallId
     };
 
     const copyMeetingLink = () => {
-        const link = `https://conectamente/eventos/${callee.id}`;
+        const link = window.location.href; // Grabs the current URL for the event
         navigator.clipboard.writeText(link);
         toast({ title: "Link copiado!", description: "O link da reunião foi copiado para a área de transferência." });
     }
 
     return (
         <div className="fixed inset-0 z-50 bg-[#202124] text-white flex flex-col">
-            <main className="flex-1 relative">
+            <main className="flex-1 relative flex items-center justify-center">
+                {/* Main video for the local user */}
                 <video ref={localVideoRef} className="w-full h-full object-cover" autoPlay muted playsInline></video>
                 
+                {/* Placeholder for the other user's video */}
                  <div className="absolute bottom-24 right-4 z-20 h-32 w-48 bg-gray-900 rounded-lg overflow-hidden border-2 border-white/20 flex flex-col items-center justify-center text-center">
                     <Avatar className="h-16 w-16 border-2 border-white/30">
                         <AvatarImage src={callee.avatarUrl} alt={callee.name} />
@@ -180,10 +183,6 @@ export default function VideoCallModal({ callee, onClose, callId: existingCallId
                             <UserPlus className="mr-2 h-4 w-4"/> Adicionar outras pessoas
                         </Button>
                         <p className="text-sm text-muted-foreground">Ou compartilhe este link da reunião com quem você quer que participe</p>
-                        <div className="flex items-center gap-2">
-                            <Input readOnly value={`meet.google.com/xyz-abc-def`} className="bg-muted text-sm" />
-                             <Button variant="outline" size="icon" onClick={copyMeetingLink}><Copy className="h-4 w-4"/></Button>
-                        </div>
                     </CardContent>
                 </Card>
 
