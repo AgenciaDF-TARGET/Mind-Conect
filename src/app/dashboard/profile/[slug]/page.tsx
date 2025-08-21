@@ -11,7 +11,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from '@/components/ui/label';
-import { Edit, Plus, Loader2, Camera, Save, UserPlus, UserCheck } from "lucide-react";
+import { Edit, Plus, Loader2, Camera, Save, UserPlus, UserCheck, MessageSquare } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import EditProfileModal from './edit-profile-modal';
