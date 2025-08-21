@@ -78,13 +78,27 @@ export default function ChatPage() {
           const otherUserId = data.participants.find((p: string) => p !== user.uid);
           if(otherUserId) userIds.push(otherUserId);
       });
+      
+      // Also add the initialUserId if it's not already there, to ensure we can create a new convo
+      if (initialUserId && !userIds.includes(initialUserId)) {
+          userIds.push(initialUserId);
+      }
 
       if (userIds.length > 0) {
         const usersRef = collection(db, "users");
-        // Firestore 'in' queries are limited to 10 elements. Need to handle more if necessary.
-        const usersQuery = query(usersRef, where(documentId(), 'in', userIds.slice(0, 10)));
-        const usersSnapshot = await getDocs(usersQuery);
-        const usersData = new Map(usersSnapshot.docs.map(doc => [doc.id, doc.data()]));
+        
+        // Firestore 'in' queries are limited to 30 elements. Chunking is needed for more.
+        const userChunks = [];
+        for (let i = 0; i < userIds.length; i += 30) {
+            userChunks.push(userIds.slice(i, i + 30));
+        }
+
+        const usersData = new Map();
+        for (const chunk of userChunks) {
+            const usersQuery = query(usersRef, where(documentId(), 'in', chunk));
+            const usersSnapshot = await getDocs(usersQuery);
+            usersSnapshot.forEach(doc => usersData.set(doc.id, doc.data()));
+        }
 
         querySnapshot.forEach(doc => {
             const data = doc.data();
@@ -153,6 +167,9 @@ export default function ChatPage() {
 
   const handleCreateConversation = async (otherUserId: string) => {
       if (!user) return;
+      // Ensure we don't create a conversation with oneself
+      if (user.uid === otherUserId) return;
+
       const chatRoomId = [user.uid, otherUserId].sort().join('_');
       const chatRoomRef = doc(db, 'chatRooms', chatRoomId);
       
@@ -162,6 +179,7 @@ export default function ChatPage() {
           await setDoc(chatRoomRef, {
               participants: [user.uid, otherUserId],
               createdAt: serverTimestamp(),
+              lastMessage: { text: "Inicie a conversa!", createdAt: serverTimestamp() }
           });
       }
       
@@ -178,6 +196,10 @@ export default function ChatPage() {
             time: 'agora',
             online: false,
         };
+        // Add to local state if not already there to avoid full reload
+        if (!conversations.find(c => c.id === newConvo.id)) {
+            setConversations(prev => [newConvo, ...prev]);
+        }
         setSelectedConversation(newConvo);
       }
   };
