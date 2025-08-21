@@ -38,6 +38,7 @@ import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton';
 import { UserProvider, useUser } from '@/contexts/user-context';
 import { Logo } from '@/components/logo';
+import NotificationBell from './notification-bell';
 
 const ADMIN_EMAIL = 'davi@dftarget.com.br';
 
@@ -122,10 +123,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         </nav>
         
         <div className="flex items-center gap-4 ml-auto md:ml-0">
-           <Button variant="ghost" size="icon" className="rounded-full hidden md:flex">
-            <Bell className="h-5 w-5" />
-            <span className="sr-only">Notificações</span>
-          </Button>
+           <NotificationBell />
            <Button variant="ghost" size="icon" className="rounded-full md:hidden">
             <MessageSquare className="h-5 w-5" />
             <span className="sr-only">Chat</span>

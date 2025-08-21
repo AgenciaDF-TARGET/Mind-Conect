@@ -147,7 +147,9 @@ export default function FeedPage() {
     const post = posts.find(p => p.id === postId);
     if (!post) return;
 
-    if (post.likes.includes(user.uid)) {
+    const hasLiked = post.likes.includes(user.uid);
+
+    if (hasLiked) {
         await updateDoc(postRef, {
             likes: arrayRemove(user.uid)
         });
@@ -155,6 +157,21 @@ export default function FeedPage() {
         await updateDoc(postRef, {
             likes: arrayUnion(user.uid)
         });
+
+        // Send notification only if it's not the author liking their own post
+        if (post.author.uid !== user.uid) {
+            await addDoc(collection(db, 'notifications'), {
+                recipientId: post.author.uid,
+                senderId: user.uid,
+                senderName: user.displayName || 'Alguém',
+                senderAvatarUrl: user.photoURL,
+                type: 'like',
+                entityId: post.id,
+                message: `${user.displayName} curtiu sua postagem.`,
+                isRead: false,
+                createdAt: serverTimestamp(),
+            });
+        }
     }
   };
   
@@ -164,6 +181,9 @@ export default function FeedPage() {
     
     setIsCommenting(true);
     const postRef = doc(db, "posts", postId);
+    const post = posts.find(p => p.id === postId);
+    if(!post) return;
+
     
     const newComment = {
         id: new Date().toISOString() + user.uid, // Simple unique ID
@@ -181,6 +201,22 @@ export default function FeedPage() {
             comments: arrayUnion(newComment)
         });
         setCommentTexts(prev => ({ ...prev, [postId]: '' }));
+
+        // Send notification to post author
+        if (post.author.uid !== user.uid) {
+             await addDoc(collection(db, 'notifications'), {
+                recipientId: post.author.uid,
+                senderId: user.uid,
+                senderName: user.displayName,
+                senderAvatarUrl: user.photoURL,
+                type: 'comment',
+                entityId: post.id,
+                message: `${user.displayName} comentou na sua postagem.`,
+                isRead: false,
+                createdAt: serverTimestamp(),
+            });
+        }
+
     } catch (error) {
         console.error("Error adding comment:", error);
         toast({ title: "Erro", description: "Não foi possível adicionar o comentário.", variant: "destructive"});

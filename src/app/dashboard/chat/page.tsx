@@ -122,7 +122,7 @@ export default function ChatPage() {
     });
 
     return () => unsubscribe();
-  }, [user, loading]);
+  }, [user, loading, initialUserId, router]);
 
   // Effect to load messages for selected conversation
   useEffect(() => {
@@ -185,10 +185,11 @@ export default function ChatPage() {
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!message.trim() || !selectedConversation || !user) return;
+    if (!message.trim() || !selectedConversation || !user || !profile) return;
 
     const messagesRef = collection(db, 'chatRooms', selectedConversation.id, 'messages');
     const chatRoomRef = doc(db, 'chatRooms', selectedConversation.id);
+    const notificationsRef = collection(db, 'notifications');
 
     const newMessage = {
         text: message,
@@ -198,6 +199,19 @@ export default function ChatPage() {
     
     await addDoc(messagesRef, newMessage);
     await setDoc(chatRoomRef, { lastMessage: {text: message, createdAt: serverTimestamp()} }, { merge: true });
+
+    // Create notification for the other user
+    await addDoc(notificationsRef, {
+      recipientId: selectedConversation.otherUserId,
+      senderId: user.uid,
+      senderName: user.displayName || 'Alguém',
+      senderAvatarUrl: user.photoURL,
+      type: 'message',
+      entityId: selectedConversation.id, // chat room id
+      message: `${user.displayName} te enviou uma mensagem.`,
+      isRead: false,
+      createdAt: serverTimestamp(),
+    });
 
     setMessage('');
   }
