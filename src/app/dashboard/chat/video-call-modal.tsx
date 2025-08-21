@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { Camera, CameraOff, Mic, MicOff, Phone, UserPlus, VideoOff, Copy, Info, Users, MessageSquare, LayoutGrid, Hand, ScreenShare, MoreVertical, X } from 'lucide-react';
+import { Camera, CameraOff, Mic, MicOff, Phone, UserPlus, Copy, Info, Users, MessageSquare, LayoutGrid, Hand, ScreenShare, MoreVertical, X } from 'lucide-react';
 import { useUser } from '@/contexts/user-context';
 import { db } from '@/lib/firebase';
 import { collection, doc, onSnapshot, serverTimestamp, setDoc, deleteDoc } from 'firebase/firestore';
