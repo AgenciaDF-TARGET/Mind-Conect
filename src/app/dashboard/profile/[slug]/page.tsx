@@ -87,7 +87,6 @@ export default function ProfilePage() {
 
             if (currentUser.displayName !== updatedData.name) {
                  await updateProfile(currentUser, { displayName: updatedData.name });
-                 // The onSnapshot listener for the user context will pick up the name change from Firestore
             }
             
             await updateDoc(profileDocRef, {
@@ -98,8 +97,6 @@ export default function ProfilePage() {
                 skills: updatedData.skills,
             });
 
-            // No need to reload user, onSnapshot handles updates
-            
             toast({
                 title: "Sucesso!",
                 description: "Seu perfil foi atualizado.",
@@ -127,7 +124,6 @@ export default function ProfilePage() {
 
     if (fieldName === 'avatarUrl' && getAuth().currentUser) {
         await updateProfile(getAuth().currentUser!, { photoURL: downloadURL });
-        // The user object in context will be updated by the onAuthStateChanged listener
     }
     return downloadURL;
   };
@@ -178,18 +174,13 @@ export default function ProfilePage() {
     setIsConnecting(true);
 
     const currentUserDocRef = doc(db, "users", user.uid);
-    const targetUserDocRef = doc(db, "users", profileData.uid);
 
     try {
         if (currentUserProfile?.connections?.includes(profileData.uid)) {
-            // Disconnect
             await updateDoc(currentUserDocRef, { connections: arrayRemove(profileData.uid) });
-            await updateDoc(targetUserDocRef, { connections: arrayRemove(user.uid) });
             toast({ description: `Você se desconectou de ${profileData.name}.`});
         } else {
-            // Connect
             await updateDoc(currentUserDocRef, { connections: arrayUnion(profileData.uid) });
-            await updateDoc(targetUserDocRef, { connections: arrayUnion(user.uid) });
             toast({ description: `Você agora está conectado com ${profileData.name}.`});
         }
     } catch (error) {
@@ -214,109 +205,136 @@ export default function ProfilePage() {
   return (
     <div className="space-y-6 py-6">
       <Card className="overflow-hidden">
-        <div className="relative bg-muted">
-            <Image src={newCoverDataUrl || profileData.coverUrl} alt="Foto de capa" width={800} height={200} className="w-full h-32 md:h-48 object-cover" data-ai-hint="abstract background" />
-             {isCurrentUser && (
-              <>
-                <input type="file" id="cover-upload" className="hidden" accept="image/*" onChange={(e) => handleFileChange(e, setNewCoverDataUrl)} />
-                <Button asChild variant="outline" size="icon" className="absolute top-4 right-4 bg-black/50 hover:bg-black/70 border-white/50 text-white hover:text-white rounded-full">
-                  <Label htmlFor="cover-upload" className="cursor-pointer flex items-center justify-center w-full h-full">
-                    <Camera className="h-5 w-5" />
-                  </Label>
+        <div className="relative h-32 md:h-48 bg-muted">
+          <Image 
+            src={newCoverDataUrl || profileData.coverUrl} 
+            alt="Foto de capa" 
+            layout="fill" 
+            objectFit="cover" 
+            className="w-full h-full" 
+            data-ai-hint="abstract background" 
+          />
+          {isCurrentUser && (
+            <>
+              <input type="file" id="cover-upload" className="hidden" accept="image/*" onChange={(e) => handleFileChange(e, setNewCoverDataUrl)} />
+              <Button asChild variant="outline" size="icon" className="absolute top-4 right-4 bg-black/50 hover:bg-black/70 border-white/50 text-white hover:text-white rounded-full">
+                <Label htmlFor="cover-upload" className="cursor-pointer flex items-center justify-center w-full h-full">
+                  <Camera className="h-5 w-5" />
+                </Label>
+              </Button>
+              {newCoverDataUrl && (
+                <Button onClick={handleSaveCover} disabled={isSavingCover} size="sm" className="absolute bottom-4 right-4 z-10">
+                  {isSavingCover ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                  Salvar capa
                 </Button>
-                {newCoverDataUrl && (
-                    <Button onClick={handleSaveCover} disabled={isSavingCover} size="sm" className="absolute bottom-4 right-4">
-                        {isSavingCover ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                        Salvar capa
-                    </Button>
-                )}
-              </>
-            )}
-            <div className="absolute -bottom-16 left-6">
-              <div className="relative">
-                <Avatar className="h-32 w-32 border-4 border-background">
-                    <AvatarImage src={newAvatarDataUrl || profileData.avatarUrl} alt={profileData.name} data-ai-hint="person avatar" />
-                    <AvatarFallback>{profileAvatarFallback}</AvatarFallback>
-                </Avatar>
-                {isCurrentUser && (
-                  <>
-                    <input type="file" id="avatar-upload" className="hidden" accept="image/*" onChange={(e) => handleFileChange(e, setNewAvatarDataUrl)} />
-                    <Button asChild variant="outline" size="icon" className="absolute bottom-2 right-2 bg-black/50 hover:bg-black/70 border-white/50 text-white hover:text-white rounded-full h-8 w-8">
-                      <Label htmlFor="avatar-upload" className="cursor-pointer flex items-center justify-center w-full h-full">
-                        <Camera className="h-4 w-4" />
-                      </Label>
-                    </Button>
-                  </>
-                )}
-              </div>
-            </div>
+              )}
+            </>
+          )}
         </div>
-        <CardHeader className="pt-20">
-          <div className="flex justify-between items-start">
-            <div>
-              <CardTitle className="text-3xl">{profileData.name}</CardTitle>
-              <p className="text-muted-foreground">{profileData.title}</p>
-              <p className="text-sm text-muted-foreground mt-1">{profileData.location} &middot; <Link href={`/dashboard/conexoes`} className="text-primary font-semibold hover:underline">{profileData.connections?.length || 0} conexões</Link></p>
-               {isCurrentUser && newAvatarDataUrl && (
-                  <Button onClick={handleSaveAvatar} disabled={isSavingAvatar} size="sm" className="mt-4">
-                      {isSavingAvatar ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                      Salvar foto de perfil
+
+        <div className="relative px-6">
+          <div className="absolute -top-16">
+            <div className="relative">
+              <Avatar className="h-32 w-32 border-4 border-background bg-muted">
+                <AvatarImage src={newAvatarDataUrl || profileData.avatarUrl} alt={profileData.name} data-ai-hint="person avatar" />
+                <AvatarFallback>{profileAvatarFallback}</AvatarFallback>
+              </Avatar>
+              {isCurrentUser && (
+                <>
+                  <input type="file" id="avatar-upload" className="hidden" accept="image/*" onChange={(e) => handleFileChange(e, setNewAvatarDataUrl)} />
+                  <Button asChild variant="outline" size="icon" className="absolute bottom-2 right-2 bg-black/50 hover:bg-black/70 border-white/50 text-white hover:text-white rounded-full h-8 w-8">
+                    <Label htmlFor="avatar-upload" className="cursor-pointer flex items-center justify-center w-full h-full">
+                      <Camera className="h-4 w-4" />
+                    </Label>
                   </Button>
+                </>
               )}
             </div>
-            {isCurrentUser ? (
-                 <Button variant="outline" onClick={() => setIsModalOpen(true)}><Edit className="mr-2 h-4 w-4" /> Editar Perfil</Button>
-            ) : (
-                <div className="flex gap-2">
-                    <Button asChild><Link href={`/dashboard/chat?userId=${profileData.uid}`}><MessageSquare className="mr-2 h-4 w-4" /> Mensagem</Link></Button>
-                    <Button variant={isConnected ? 'secondary' : 'default'} onClick={handleToggleConnection} disabled={isConnecting}>
-                        {isConnecting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : (isConnected ? <UserCheck className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />)}
-                        {isConnected ? 'Conectado' : 'Conectar'}
-                    </Button>
-                </div>
+          </div>
+
+          <div className="pt-20 pb-6">
+            <div className="flex flex-col sm:flex-row justify-between items-start">
+              <div>
+                <CardTitle className="text-3xl">{profileData.name}</CardTitle>
+                <p className="text-muted-foreground mt-1">{profileData.title}</p>
+                <p className="text-sm text-muted-foreground mt-2">
+                  {profileData.location} &middot;{' '}
+                  <Link href={`/dashboard/conexoes`} className="text-primary font-semibold hover:underline">
+                    {profileData.connections?.length || 0} conexões
+                  </Link>
+                </p>
+              </div>
+              {isCurrentUser && (
+                <Button variant="outline" onClick={() => setIsModalOpen(true)} className="mt-4 sm:mt-0">
+                  <Edit className="mr-2 h-4 w-4" /> Editar Perfil
+                </Button>
+              )}
+            </div>
+
+            {isCurrentUser && newAvatarDataUrl && (
+              <Button onClick={handleSaveAvatar} disabled={isSavingAvatar} size="sm" className="mt-4">
+                {isSavingAvatar ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                Salvar foto de perfil
+              </Button>
+            )}
+
+            {!isCurrentUser && (
+              <div className="flex gap-2 mt-4">
+                <Button variant={isConnected ? 'secondary' : 'default'} onClick={handleToggleConnection} disabled={isConnecting}>
+                  {isConnecting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : (isConnected ? <UserCheck className="mr-2 h-4 w-4" /> : <UserPlus className="mr-2 h-4 w-4" />)}
+                  {isConnected ? 'Conectado' : 'Conectar'}
+                </Button>
+                <Button asChild variant="outline">
+                  <Link href={`/dashboard/chat?userId=${profileData.uid}`}>
+                    <MessageSquare className="mr-2 h-4 w-4" /> Mensagem
+                  </Link>
+                </Button>
+              </div>
             )}
           </div>
-        </CardHeader>
+        </div>
       </Card>
       
       <Card>
         <CardHeader>
-            <CardTitle>Sobre</CardTitle>
+          <CardTitle>Sobre</CardTitle>
         </CardHeader>
         <CardContent>
-            <p className="text-muted-foreground whitespace-pre-line">{profileData.about}</p>
+          <p className="text-muted-foreground whitespace-pre-line">{profileData.about}</p>
         </CardContent>
       </Card>
 
-       <Card>
+      <Card>
         <CardHeader className="flex flex-row justify-between items-center">
-            <CardTitle>Competências</CardTitle>
-             {isCurrentUser && <Button variant="ghost" size="icon" onClick={() => setIsModalOpen(true)}><Plus className="h-4 w-4" /></Button>}
+          <CardTitle>Competências</CardTitle>
+          {isCurrentUser && <Button variant="ghost" size="icon" onClick={() => setIsModalOpen(true)}><Plus className="h-4 w-4" /></Button>}
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
-            {profileData.skills && profileData.skills.length > 0 ? profileData.skills.map((skill, index) => (
-               <Badge key={index} variant="secondary" className="text-base py-1 px-3">
-                 {skill}
-               </Badge>
-            )) : (
-                 <p className="text-muted-foreground text-sm py-4 w-full">Adicione suas competências para que outros possam te encontrar.</p>
-            )}
+          {profileData.skills && profileData.skills.length > 0 ? profileData.skills.map((skill, index) => (
+            <Badge key={index} variant="secondary" className="text-base py-1 px-3">
+              {skill}
+            </Badge>
+          )) : (
+            <p className="text-muted-foreground text-sm py-4 w-full">
+              {isCurrentUser ? "Adicione suas competências para que outros possam te encontrar." : "Nenhuma competência informada."}
+            </p>
+          )}
         </CardContent>
       </Card>
 
       {isCurrentUser && profileData && (
-          <EditProfileModal
-            isOpen={isModalOpen}
-            onClose={() => setIsModalOpen(false)}
-            onSave={handleProfileUpdate}
-            profileData={{
-                name: profileData.name || '',
-                title: profileData.title,
-                location: profileData.location,
-                about: profileData.about,
-                skills: profileData.skills || [],
-            }}
-          />
+        <EditProfileModal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          onSave={handleProfileUpdate}
+          profileData={{
+              name: profileData.name || '',
+              title: profileData.title,
+              location: profileData.location,
+              about: profileData.about,
+              skills: profileData.skills || [],
+          }}
+        />
       )}
     </div>
   );
