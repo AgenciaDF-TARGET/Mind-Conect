@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ArrowLeft, Calendar, Clock, VideoOff } from 'lucide-react';
+import { ArrowLeft, Calendar, Clock, Video } from 'lucide-react';
 
 export default function EventPage() {
   const params = useParams();
@@ -26,11 +26,11 @@ export default function EventPage() {
       <Card className="h-[calc(100vh-theme(spacing.48))] flex items-center justify-center">
         <CardContent className="text-center">
             <div className="flex flex-col items-center gap-6">
-                <VideoOff className="h-24 w-24 text-muted-foreground" />
+                <Video className="h-24 w-24 text-primary" />
                 <div className="space-y-2">
-                    <h2 className="text-2xl font-semibold">A funcionalidade de vídeo ao vivo foi desativada.</h2>
-                    <p className="text-muted-foreground">
-                        Este evento está agendado, mas a sala de vídeo não está mais disponível.
+                    <h2 className="text-2xl font-semibold">Sala do Evento Pronta</h2>
+                    <p className="text-muted-foreground max-w-md">
+                        Clique no botão abaixo para abrir uma nova sala de videoconferência e iniciar seu evento.
                     </p>
                 </div>
                  <div className="flex items-center gap-6 text-muted-foreground">
@@ -43,6 +43,12 @@ export default function EventPage() {
                         <span>Horário a ser confirmado</span>
                     </div>
                 </div>
+                 <Button asChild size="lg" className="mt-4">
+                    <a href="https://meet.new" target="_blank" rel="noopener noreferrer">
+                        <Video className="mr-2 h-5 w-5" />
+                        Abrir Sala no Google Meet
+                    </a>
+                </Button>
             </div>
         </CardContent>
       </Card>
