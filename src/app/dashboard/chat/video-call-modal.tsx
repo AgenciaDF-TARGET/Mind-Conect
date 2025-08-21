@@ -121,6 +121,7 @@ export default function VideoCallModal({ callee, onClose, callId: existingCallId
                 stream.getTracks().forEach(track => track.stop());
             }
         }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [toast]);
     
     const handleEndCall = async () => {
@@ -158,13 +159,15 @@ export default function VideoCallModal({ callee, onClose, callId: existingCallId
     return (
         <div className="fixed inset-0 z-50 bg-gray-800 text-white flex flex-col">
             <main className="flex-1 flex items-center justify-center text-center p-4 relative bg-black/80">
-                <Avatar className="h-32 w-32 border-4 border-white/30">
-                    <AvatarImage src={callee.avatarUrl} alt={callee.name} />
-                    <AvatarFallback>{callee.name.substring(0,2)}</AvatarFallback>
-                </Avatar>
+                <video ref={localVideoRef} className="w-full h-full object-cover" autoPlay muted playsInline></video>
                 
-                <div className="absolute top-4 right-4 z-20">
-                    <video ref={localVideoRef} className="w-48 h-32 object-cover rounded-lg shadow-lg border-2 border-white/20 bg-black" autoPlay muted playsInline></video>
+                <div className="absolute bottom-4 right-4 z-20 h-32 w-48 bg-gray-900 rounded-lg overflow-hidden border-2 border-white/20 flex flex-col items-center justify-center text-center">
+                    <Avatar className="h-16 w-16 border-2 border-white/30">
+                        <AvatarImage src={callee.avatarUrl} alt={callee.name} />
+                        <AvatarFallback>{callee.name.substring(0,2)}</AvatarFallback>
+                    </Avatar>
+                     <p className="text-sm font-semibold mt-2">{callee.name}</p>
+                     <p className="text-xs text-muted-foreground">Vídeo do convidado indisponível</p>
                 </div>
 
                 <Card className="absolute top-4 left-4 z-20 w-80 text-left">
@@ -223,5 +226,4 @@ export default function VideoCallModal({ callee, onClose, callId: existingCallId
             </footer>
         </div>
     );
-
-    
+}
