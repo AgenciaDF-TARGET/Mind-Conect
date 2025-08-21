@@ -157,17 +157,17 @@ export default function VideoCallModal({ callee, onClose, callId: existingCallId
     }
 
     return (
-        <div className="fixed inset-0 z-50 bg-gray-800 text-white flex flex-col">
-            <main className="flex-1 flex items-center justify-center text-center p-4 relative bg-black/80">
+        <div className="fixed inset-0 z-50 bg-[#202124] text-white flex flex-col">
+            <main className="flex-1 relative">
                 <video ref={localVideoRef} className="w-full h-full object-cover" autoPlay muted playsInline></video>
                 
-                <div className="absolute bottom-4 right-4 z-20 h-32 w-48 bg-gray-900 rounded-lg overflow-hidden border-2 border-white/20 flex flex-col items-center justify-center text-center">
+                 <div className="absolute bottom-24 right-4 z-20 h-32 w-48 bg-gray-900 rounded-lg overflow-hidden border-2 border-white/20 flex flex-col items-center justify-center text-center">
                     <Avatar className="h-16 w-16 border-2 border-white/30">
                         <AvatarImage src={callee.avatarUrl} alt={callee.name} />
                         <AvatarFallback>{callee.name.substring(0,2)}</AvatarFallback>
                     </Avatar>
                      <p className="text-sm font-semibold mt-2">{callee.name}</p>
-                     <p className="text-xs text-muted-foreground">Vídeo do convidado indisponível</p>
+                     <p className="text-xs text-muted-foreground">Vídeo indisponível</p>
                 </div>
 
                 <Card className="absolute top-4 left-4 z-20 w-80 text-left">
@@ -189,7 +189,7 @@ export default function VideoCallModal({ callee, onClose, callId: existingCallId
 
             </main>
             
-            <footer className="relative z-10 p-4 bg-[#202124]">
+            <footer className="absolute bottom-0 left-0 right-0 z-10 p-4">
                 <div className="flex justify-between items-center">
                     <div className="text-sm font-medium">
                        <span>{callee.name}</span>
