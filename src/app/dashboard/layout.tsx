@@ -41,6 +41,7 @@ import { Logo } from '@/components/logo';
 import NotificationBell from './notification-bell';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import MobileNotificationSheet from './mobile-notification-sheet';
+import IncomingCallManager from './chat/incoming-call-manager';
 
 const ADMIN_EMAIL = 'davi@dftarget.com.br';
 
@@ -92,6 +93,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
+       <IncomingCallManager />
       <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b border-border bg-background px-4 md:px-6">
         <div className="flex items-center gap-2 md:gap-6">
            <Link href="/dashboard/feed" className="flex items-center gap-2 font-semibold">
