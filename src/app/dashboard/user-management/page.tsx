@@ -7,8 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Trash2, UserX, Users, ShieldAlert, UserPlus, Loader2 } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { MoreHorizontal, Trash2, UserX, Users, ShieldAlert, UserPlus, Loader2, UserCog } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useUser } from '@/contexts/user-context';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
@@ -20,11 +20,14 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 export const dynamic = 'force-dynamic';
 
+type UserRole = 'admin' | 'moderator' | 'user';
+
 interface ManagedUser {
   id: string;
   name: string;
   email: string;
   status: 'Active' | 'Blocked';
+  role: UserRole;
   avatarUrl: string;
   fallback: string;
 }
@@ -63,6 +66,7 @@ export default function UserManagementPage() {
                 name: doc.data().name || 'N/A',
                 email: doc.data().email,
                 status: doc.data().status || 'Active',
+                role: doc.data().role || 'user',
                 avatarUrl: doc.data().avatarUrl || `https://placehold.co/100x100.png`,
                 fallback: doc.data().name ? doc.data().name.substring(0, 2) : 'N/A',
             }));
@@ -76,6 +80,23 @@ export default function UserManagementPage() {
     
     return () => unsubscribe();
   }, [user, userLoading, router, toast]);
+
+  const updateUserRole = async (userId: string, newRole: UserRole) => {
+    const userToUpdate = users.find(u => u.id === userId);
+    if (!userToUpdate) return;
+
+    const userDocRef = doc(db, "users", userId);
+    try {
+        await updateDoc(userDocRef, { role: newRole });
+        toast({
+            title: "Cargo Atualizado!",
+            description: `O cargo de ${userToUpdate.name} foi alterado para ${newRole}.`,
+        });
+    } catch (error) {
+         console.error("Error updating user role:", error);
+        toast({ title: "Erro", description: "Não foi possível atualizar o cargo do usuário.", variant: "destructive" });
+    }
+  };
 
   const toggleUserStatus = async (userId: string) => {
     const userToUpdate = users.find(u => u.id === userId);
@@ -168,6 +189,7 @@ export default function UserManagementPage() {
           <TableRow>
             <TableHead>Usuário</TableHead>
             <TableHead>Email</TableHead>
+            <TableHead>Cargo</TableHead>
             <TableHead>Status</TableHead>
             <TableHead><span className="sr-only">Ações</span></TableHead>
           </TableRow>
@@ -182,6 +204,7 @@ export default function UserManagementPage() {
                 </div>
               </TableCell>
               <TableCell><Skeleton className="h-4 w-48" /></TableCell>
+              <TableCell><Skeleton className="h-6 w-24 rounded-full" /></TableCell>
               <TableCell><Skeleton className="h-6 w-20 rounded-full" /></TableCell>
               <TableCell><Skeleton className="h-8 w-8" /></TableCell>
             </TableRow>
@@ -240,6 +263,7 @@ export default function UserManagementPage() {
               <TableRow>
                 <TableHead>Usuário</TableHead>
                 <TableHead>Email</TableHead>
+                <TableHead>Cargo</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>
                   <span className="sr-only">Ações</span>
@@ -259,6 +283,11 @@ export default function UserManagementPage() {
                     </div>
                   </TableCell>
                   <TableCell>{u.email}</TableCell>
+                   <TableCell>
+                    <Badge variant={u.role === 'admin' ? 'default' : u.role === 'moderator' ? 'secondary' : 'outline'}>
+                      {u.role === 'admin' ? 'Admin' : u.role === 'moderator' ? 'Moderador' : 'Usuário'}
+                    </Badge>
+                  </TableCell>
                   <TableCell>
                     <Badge variant={u.status === 'Active' ? 'secondary' : 'destructive'}>
                       {u.status === 'Active' ? 'Ativo' : 'Bloqueado'}
@@ -274,6 +303,19 @@ export default function UserManagementPage() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Ações</DropdownMenuLabel>
+                        <DropdownMenuSub>
+                            <DropdownMenuSubTrigger>
+                                <UserCog className="mr-2 h-4 w-4" />
+                                Alterar Cargo
+                            </DropdownMenuSubTrigger>
+                            <DropdownMenuPortal>
+                                <DropdownMenuSubContent>
+                                    <DropdownMenuItem onClick={() => updateUserRole(u.id, 'admin')}>Administrador</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => updateUserRole(u.id, 'moderator')}>Moderador</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => updateUserRole(u.id, 'user')}>Usuário</DropdownMenuItem>
+                                </DropdownMenuSubContent>
+                            </DropdownMenuPortal>
+                        </DropdownMenuSub>
                         <DropdownMenuItem onClick={() => toggleUserStatus(u.id)}>
                           <UserX className="mr-2 h-4 w-4" />
                           {u.status === 'Active' ? 'Bloquear' : 'Desbloquear'}

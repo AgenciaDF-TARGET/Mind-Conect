@@ -66,6 +66,7 @@ export default function CreateAdminPage() {
             coverUrl: "https://placehold.co/800x200.png",
             avatarUrl: `https://placehold.co/150x150.png`,
             status: 'Active',
+            role: 'admin',
             createdAt: serverTimestamp(),
         });
       }

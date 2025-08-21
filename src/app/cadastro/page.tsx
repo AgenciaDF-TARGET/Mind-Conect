@@ -59,6 +59,8 @@ export default function CadastroPage() {
           coverUrl: "https://placehold.co/800x200.png",
           avatarUrl: `https://placehold.co/150x150.png`,
           createdAt: serverTimestamp(),
+          role: 'user', // Set default role
+          status: 'Active',
       });
 
       // 3. Update the auth profile with display name and photo
