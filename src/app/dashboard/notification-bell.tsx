@@ -1,14 +1,13 @@
 
 'use client'
 
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Bell,
   MessageCircle,
   ThumbsUp,
 } from 'lucide-react';
 
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -20,7 +19,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useUser } from '@/contexts/user-context';
 import { db } from '@/lib/firebase';
-import { collection, query, where, onSnapshot, orderBy, updateDoc, doc, getDocs, writeBatch } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, getDocs, writeBatch } from 'firebase/firestore';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import Link from 'next/link';
@@ -37,21 +36,10 @@ type Notification = {
   entityId: string;
 };
 
-// Base64 encoded WAV file for a simple notification sound. Longer version to prevent playback interruption errors.
-const notificationSound = "data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YU=";
-
 export default function NotificationBell() {
   const { user, loading } = useUser();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [hasUnread, setHasUnread] = useState(false);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-
-  useEffect(() => {
-    // We only want to create the audio element once on the client side
-    if (typeof window !== 'undefined' && !audioRef.current) {
-        audioRef.current = new Audio(notificationSound);
-    }
-  }, []);
 
   useEffect(() => {
     if (!user) return;
@@ -78,17 +66,12 @@ export default function NotificationBell() {
         return dateA && dateB ? dateB.getTime() - dateA.getTime() : 0;
       });
 
-      // Play sound only if we are transitioning from no unread to unread messages
-      if (unread && !hasUnread && audioRef.current) {
-         audioRef.current.play().catch(e => console.error("Error playing sound:", e));
-      }
-      
       setNotifications(notifs);
       setHasUnread(unread);
     });
 
     return () => unsubscribe();
-  }, [user, hasUnread]);
+  }, [user]);
 
   const handleOpenChange = async (open: boolean) => {
     if (open && hasUnread && user) {
