@@ -2,7 +2,6 @@
 'use client';
 
 import React, { useRef, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,6 +13,7 @@ import { addDoc, collection, doc, serverTimestamp, setDoc } from 'firebase/fires
 import { db } from '@/lib/firebase';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import VideoCallModal from './video-call-modal';
 
 
 type Conversation = {
@@ -45,6 +45,7 @@ interface ChatWindowProps {
 
 export default function ChatWindow({ selectedConversation, messages, user, profile, onBack }: ChatWindowProps) {
     const [message, setMessage] = useState('');
+    const [isCalling, setIsCalling] = useState(false);
     const messagesEndRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -98,10 +99,13 @@ export default function ChatWindow({ selectedConversation, messages, user, profi
     
     const formatLastSeen = (lastSeen: any) => {
         if (!lastSeen) return 'Offline';
-        return `Visto ${formatDistanceToNow(lastSeen.toDate(), { locale: ptBR, addSuffix: true })}`;
+        const date = lastSeen.toDate();
+        if (isNaN(date.getTime())) return 'Offline';
+        return `Visto ${formatDistanceToNow(date, { locale: ptBR, addSuffix: true })}`;
     }
 
     return (
+        <>
         <div className="flex flex-col h-full w-full">
             <header className="flex items-center p-4 border-b shrink-0">
                 <Button variant="ghost" size="icon" className="md:hidden mr-2" onClick={onBack}>
@@ -126,7 +130,7 @@ export default function ChatWindow({ selectedConversation, messages, user, profi
                     <Button variant="ghost" size="icon">
                         <Phone />
                     </Button>
-                    <Button variant="ghost" size="icon">
+                    <Button variant="ghost" size="icon" onClick={() => setIsCalling(true)}>
                         <Video />
                     </Button>
                     <Button variant="ghost" size="icon">
@@ -145,7 +149,7 @@ export default function ChatWindow({ selectedConversation, messages, user, profi
                     )}>
                       <p>{msg.text}</p>
                       <p className="text-xs text-right mt-1 opacity-70">
-                        {msg.createdAt ? new Date(msg.createdAt.toDate()).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : ''}
+                        {msg.createdAt?.toDate ? new Date(msg.createdAt.toDate()).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : ''}
                       </p>
                     </div>
                   </div>
@@ -165,11 +169,18 @@ export default function ChatWindow({ selectedConversation, messages, user, profi
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                 />
-                <Button size="icon" type="submit">
+                <Button size="icon" type="submit" disabled={!message.trim()}>
                     {message.trim() ? <Send /> : <Mic />}
                 </Button>
               </form>
             </footer>
         </div>
+        {isCalling && selectedConversation && (
+            <VideoCallModal 
+                callee={selectedConversation}
+                onClose={() => setIsCalling(false)} 
+            />
+        )}
+        </>
     );
 }
