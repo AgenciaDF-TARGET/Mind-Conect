@@ -28,7 +28,7 @@ const serviceFormSchema = z.object({
   description: z.string().min(20, 'A descrição deve ter pelo menos 20 caracteres.'),
   price: z.string().min(1, 'O preço é obrigatório.'),
   category: z.string({ required_error: 'A categoria é obrigatória.'}),
-  image: z.instanceof(File, { message: 'A imagem de capa é obrigatória.' }),
+  image: z.any().refine((file) => file instanceof File, 'A imagem de capa é obrigatória.'),
   imageHint: z.string().optional(),
 });
 
@@ -52,12 +52,16 @@ export default function CreateServiceModal({ isOpen, onClose, onCreateService }:
       price: '',
       category: undefined,
       imageHint: 'service',
+      image: undefined,
     },
   });
 
-  const handleImageChange = async (event: React.ChangeEvent<HTMLInputElement>, fieldChange: (file: File) => void) => {
+  const handleImageChange = async (event: React.ChangeEvent<HTMLInputElement>, fieldChange: (file: File | undefined) => void) => {
     const file = event.target.files?.[0];
-    if (!file) return;
+    if (!file) {
+      fieldChange(undefined);
+      return;
+    };
 
     if (!file.type.startsWith('image/')) {
         toast({ title: "Arquivo Inválido", description: "Por favor, selecione um arquivo de imagem.", variant: "destructive" });
@@ -79,7 +83,7 @@ export default function CreateServiceModal({ isOpen, onClose, onCreateService }:
 
    const removeImage = () => {
     setImagePreview(null);
-    form.setValue('image', undefined as any, { shouldValidate: true });
+    form.setValue('image', undefined, { shouldValidate: true });
     const fileInput = document.getElementById('image-upload-service') as HTMLInputElement;
     if (fileInput) fileInput.value = "";
   }
