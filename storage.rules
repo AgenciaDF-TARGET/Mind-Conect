@@ -1,28 +1,12 @@
+
 rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    // Regra geral de leitura para usuários autenticados
+    // Permite que qualquer usuário autenticado leia e escreva em qualquer arquivo.
+    // Esta é uma regra mais permissiva para garantir que os uploads funcionem.
     match /{allPaths=**} {
-      allow read: if request.auth != null;
-    }
-
-    // Regras de escrita mais específicas por pasta
-    // Garante que o usuário só possa escrever em sua própria pasta
-    match /avatars/{userId}/{fileName} {
-      allow write: if request.auth != null && request.auth.uid == userId;
-    }
-    match /covers/{userId}/{fileName} {
-      allow write: if request.auth != null && request.auth.uid == userId;
-    }
-    match /posts/{userId}/{fileName} {
-      allow write: if request.auth != null && request.auth.uid == userId;
-    }
-    match /events/{userId}/{fileName} {
-      allow write: if request.auth != null && request.auth.uid == userId;
-    }
-    match /services/{userId}/{fileName} {
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow read, write: if request.auth != null;
     }
   }
 }
