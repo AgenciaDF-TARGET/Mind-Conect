@@ -212,11 +212,11 @@ export default function ChatPage() {
   return (
     <div className="h-[calc(100vh-theme(spacing.24))] md:flex md:border md:rounded-lg bg-card mt-0 md:mt-6 overflow-hidden">
       {/* Conversation List - always visible on desktop, conditionally on mobile */}
-      <Card className={cn(
+      <div className={cn(
         "w-full md:w-1/3 flex flex-col rounded-none md:rounded-r-none border-0 md:border-r",
         selectedConversation && "hidden md:flex"
       )}>
-        <CardHeader className="p-4 border-b">
+        <CardHeader className="p-4 border-b shrink-0">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
                 <Button variant="ghost" size="icon" className="md:hidden" asChild>
@@ -267,7 +267,7 @@ export default function ChatPage() {
             </div>
           )}
         </CardContent>
-      </Card>
+      </div>
       
       {/* Chat Window - conditionally visible on mobile, always on desktop */}
       <div className={cn(
