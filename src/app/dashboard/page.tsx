@@ -7,29 +7,20 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button';
-import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { ArrowUp, DollarSign, Users, Link as LinkIcon, Calendar, Activity, Loader2 } from 'lucide-react'
+import { BarChart, CartesianGrid, LineChart, XAxis, YAxis } from 'recharts'
+import { DollarSign, Users, Link as LinkIcon, Calendar, Loader2, Eye } from 'lucide-react'
 import {
-  ChartTooltip,
   ChartTooltipContent,
   ChartContainer,
 } from "@/components/ui/chart"
 import type { ChartConfig } from "@/components/ui/chart"
 import { useUser } from '@/contexts/user-context';
-import { collection, getDocs, Timestamp } from 'firebase/firestore';
+import { collection, getDocs, Timestamp, query, orderBy } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { subMonths, format, subDays, subYears, eachDayOfInterval, eachMonthOfInterval, eachYearOfInterval } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { cn } from '@/lib/utils';
-
-const emptyData = [
-  { month: "Jan", value: 0 },
-  { month: "Fev", value: 0 },
-  { month: "Mar", value: 0 },
-  { month: "Abr", value: 0 },
-  { month: "Mai", value: 0 },
-  { month: "Jun", value: 0 },
-];
+import UserDetailsModal from './user-details-modal';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 const chartConfig: ChartConfig = {
   revenue: {
@@ -46,9 +37,6 @@ const chartConfig: ChartConfig = {
   }
 }
 
-const recentTransactions: any[] = []
-const popularServices: any[] = []
-
 const ADMIN_EMAIL = 'davi@dftarget.com.br';
 
 type GrowthData = {
@@ -58,6 +46,23 @@ type GrowthData = {
 
 type FilterType = 'daily' | 'monthly' | 'yearly';
 
+interface Member {
+  id: string;
+  name: string;
+  email: string;
+  avatarUrl: string;
+  fallback: string;
+  role: 'admin' | 'moderator' | 'user';
+  status: 'Active' | 'Blocked';
+  telefone?: string;
+  cnpj?: string;
+  seguimento?: string;
+  endereco?: string;
+  redesSociais?: string;
+  faturamento?: string;
+  funcionarios?: string;
+}
+
 
 export default function DashboardPage() {
   const { user, loading } = useUser();
@@ -65,8 +70,12 @@ export default function DashboardPage() {
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [totalUsers, setTotalUsers] = useState(0);
   const [userGrowthData, setUserGrowthData] = useState<GrowthData[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);
   const [isFetchingStats, setIsFetchingStats] = useState(true);
   const [activeFilter, setActiveFilter] = useState<FilterType>('monthly');
+  const [selectedUser, setSelectedUser] = useState<Member | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
 
   useEffect(() => {
     if (!loading) {
@@ -86,8 +95,17 @@ export default function DashboardPage() {
             setIsFetchingStats(true);
             try {
                 const usersCollectionRef = collection(db, "users");
-                const userSnapshot = await getDocs(usersCollectionRef);
+                const q = query(usersCollectionRef, orderBy('createdAt', 'desc'));
+                const userSnapshot = await getDocs(q);
+                
                 setTotalUsers(userSnapshot.size);
+
+                const allUsers = userSnapshot.docs.map(doc => ({
+                    id: doc.id,
+                    fallback: doc.data().name?.substring(0,2) || 'SN',
+                    ...doc.data()
+                })) as Member[];
+                setMembers(allUsers);
 
                 // Process user growth data
                 const now = new Date();
@@ -105,9 +123,11 @@ export default function DashboardPage() {
                     const last7Days = eachDayOfInterval({ start: subDays(now, 6), end: now });
                     const userCounts = new Map<string, number>(last7Days.map(day => [format(day, 'yyyy-MM-dd'), 0]));
                     usersByDate.forEach(date => {
-                        const key = format(date, 'yyyy-MM-dd');
-                        if (userCounts.has(key)) {
-                            userCounts.set(key, (userCounts.get(key) || 0) + 1);
+                        if (date > subDays(now, 7)) {
+                            const key = format(date, 'yyyy-MM-dd');
+                            if (userCounts.has(key)) {
+                                userCounts.set(key, (userCounts.get(key) || 0) + 1);
+                            }
                         }
                     });
                     formattedGrowthData = Array.from(userCounts.entries()).map(([dateKey, value]) => ({
@@ -153,6 +173,11 @@ export default function DashboardPage() {
         fetchStats();
     }
   }, [isAuthorized, activeFilter]);
+  
+  const handleViewUser = (user: Member) => {
+    setSelectedUser(user);
+    setIsModalOpen(true);
+  };
 
   if (loading || !isAuthorized) {
     return (
@@ -174,6 +199,7 @@ export default function DashboardPage() {
   };
 
   return (
+    <>
     <div className="flex flex-col gap-6 py-6">
       <h1 className="text-3xl font-bold tracking-tight">Painel do Administrador</h1>
 
@@ -229,79 +255,84 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-7 gap-6">
         <Card className="lg:col-span-4">
           <CardHeader>
-            <CardTitle>Visão Geral da Receita</CardTitle>
-          </CardHeader>
-          <CardContent className="pl-2">
-             <ChartContainer config={chartConfig} className="h-[300px] w-full">
-                <LineChart data={emptyData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
-                    <CartesianGrid vertical={false} />
-                    <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
-                    <YAxis tickLine={false} axisLine={false} tickMargin={8} tickFormatter={(value) => `R$${value/1000}k`} />
-                    <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="line" />} />
-                    <Line dataKey="value" type="monotone" stroke="var(--color-revenue)" strokeWidth={2} dot={false} />
-                </LineChart>
-            </ChartContainer>
-          </CardContent>
-        </Card>
-        <Card className="lg:col-span-3">
-          <CardHeader>
-            <div className="flex justify-between items-start">
-              <div>
-                <CardTitle>Crescimento de Usuários</CardTitle>
-                <CardDescription>{getChartDescription()}</CardDescription>
-              </div>
-              <div className="flex items-center gap-1 bg-muted p-1 rounded-md">
+            <CardTitle>Crescimento de Usuários</CardTitle>
+             <div className="flex items-center gap-1 bg-muted p-1 rounded-md self-start">
                  <Button size="xs" variant={activeFilter === 'daily' ? 'secondary' : 'ghost'} onClick={() => setActiveFilter('daily')} className="text-xs">Diário</Button>
                  <Button size="xs" variant={activeFilter === 'monthly' ? 'secondary' : 'ghost'} onClick={() => setActiveFilter('monthly')} className="text-xs">Mensal</Button>
                  <Button size="xs" variant={activeFilter === 'yearly' ? 'secondary' : 'ghost'} onClick={() => setActiveFilter('yearly')} className="text-xs">Anual</Button>
-              </div>
             </div>
           </CardHeader>
-          <CardContent>
-            {isFetchingStats ? (
+          <CardContent className="pl-2">
+             {isFetchingStats ? (
                <div className="flex justify-center items-center h-[300px]">
                   <Loader2 className="h-8 w-8 animate-spin" />
                </div>
             ) : (
               <ChartContainer config={chartConfig} className="h-[300px] w-full">
-                <BarChart data={userGrowthData}>
+                <BarChart data={userGrowthData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
                   <CartesianGrid vertical={false} />
                   <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} />
                   <YAxis tickLine={false} axisLine={false} tickMargin={8} allowDecimals={false} />
                   <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
-                  <Bar dataKey="value" fill="var(--color-users)" radius={4} />
+                  <BarChart dataKey="value" fill="var(--color-users)" radius={4} />
                 </BarChart>
               </ChartContainer>
             )}
           </CardContent>
         </Card>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-2">
+        <Card className="lg:col-span-3">
             <CardHeader>
-                <CardTitle>Transações Recentes</CardTitle>
-                <CardDescription>Pagamentos recentes do Marketplace.</CardDescription>
+                <CardTitle>Lista de Membros</CardTitle>
+                <CardDescription>Visão geral de todos os usuários cadastrados.</CardDescription>
             </CardHeader>
-            <CardContent>
-               <div className="text-center py-10 text-muted-foreground">
-                    <p>Nenhuma transação recente encontrada.</p>
-                </div>
-            </CardContent>
-        </Card>
-         <Card>
-            <CardHeader>
-                <CardTitle>Serviços Populares</CardTitle>
-                <CardDescription>Serviços mais vendidos no marketplace.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <div className="text-center py-10 text-muted-foreground">
-                    <p>Nenhum serviço popular ainda.</p>
-                </div>
+            <CardContent className="h-[350px] overflow-y-auto">
+                {isFetchingStats ? (
+                    <div className="flex justify-center items-center h-full">
+                        <Loader2 className="h-8 w-8 animate-spin" />
+                    </div>
+                ) : (
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Membro</TableHead>
+                            <TableHead>Status</TableHead>
+                            <TableHead className="text-right">Ações</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {members.map((member) => (
+                        <TableRow key={member.id}>
+                            <TableCell>
+                                <div className="flex items-center gap-3">
+                                    <Avatar className="h-8 w-8">
+                                        <AvatarImage src={member.avatarUrl} alt={member.name} />
+                                        <AvatarFallback>{member.fallback}</AvatarFallback>
+                                    </Avatar>
+                                    <div>
+                                        <p className="font-medium truncate max-w-28">{member.name}</p>
+                                    </div>
+                                </div>
+                            </TableCell>
+                            <TableCell>
+                               <Badge variant={member.status === 'Active' ? 'secondary' : 'destructive'}>
+                                 {member.status === 'Active' ? 'Ativo' : 'Bloqueado'}
+                               </Badge>
+                            </TableCell>
+                            <TableCell className="text-right">
+                                <Button variant="ghost" size="icon" onClick={() => handleViewUser(member)}>
+                                    <Eye className="h-4 w-4" />
+                                </Button>
+                            </TableCell>
+                        </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+                )}
             </CardContent>
         </Card>
       </div>
     </div>
+    <UserDetailsModal user={selectedUser} isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
+    </>
   )
 }
-
