@@ -29,7 +29,7 @@ const eventFormSchema = z.object({
   title: z.string().min(5, 'O título deve ter pelo menos 5 caracteres.'),
   date: z.date({ required_error: 'A data do evento é obrigatória.' }),
   location: z.string().min(3, 'A localização é obrigatória.'),
-  image: z.instanceof(File, { message: 'A imagem de capa é obrigatória.' }),
+  image: z.any().refine((file) => file instanceof File, 'A imagem de capa é obrigatória.'),
 });
 
 export type EventFormValues = z.infer<typeof eventFormSchema>;
@@ -49,12 +49,16 @@ export default function CreateEventModal({ isOpen, onClose, onCreateEvent }: Cre
     defaultValues: {
       title: '',
       location: '',
+      image: undefined,
     },
   });
 
-  const handleImageChange = async (event: React.ChangeEvent<HTMLInputElement>, fieldChange: (file: File) => void) => {
+  const handleImageChange = async (event: React.ChangeEvent<HTMLInputElement>, fieldChange: (file: File | undefined) => void) => {
     const file = event.target.files?.[0];
-    if (!file) return;
+    if (!file) {
+      fieldChange(undefined);
+      return;
+    }
 
     if (!file.type.startsWith('image/')) {
         toast({ title: "Arquivo Inválido", description: "Por favor, selecione um arquivo de imagem.", variant: "destructive" });
@@ -76,7 +80,7 @@ export default function CreateEventModal({ isOpen, onClose, onCreateEvent }: Cre
   
   const removeImage = () => {
     setImagePreview(null);
-    form.setValue('image', undefined as any, { shouldValidate: true });
+    form.setValue('image', undefined, { shouldValidate: true });
     const fileInput = document.getElementById('image-upload-event') as HTMLInputElement;
     if (fileInput) fileInput.value = "";
   }
