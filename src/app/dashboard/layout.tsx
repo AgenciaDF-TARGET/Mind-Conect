@@ -76,6 +76,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
     { href: '/dashboard/feed', icon: Newspaper, label: 'Feed' },
     { href: '/dashboard/conexoes', icon: Users, label: 'Conexões' },
     { href: '/dashboard/chat', icon: MessageSquare, label: 'Chat' },
+    { href: '/dashboard/eventos', icon: Calendar, label: 'Eventos' },
     { href: '/dashboard/marketplace', icon: Store, label: 'Marketplace' },
   ]
   
