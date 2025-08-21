@@ -7,11 +7,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button';
-import { BarChart, CartesianGrid, LineChart, XAxis, YAxis } from 'recharts'
+import { BarChart, CartesianGrid, Bar, XAxis, YAxis } from 'recharts'
 import { DollarSign, Users, Link as LinkIcon, Calendar, Loader2, Eye } from 'lucide-react'
 import {
   ChartTooltipContent,
   ChartContainer,
+  ChartTooltip,
 } from "@/components/ui/chart"
 import type { ChartConfig } from "@/components/ui/chart"
 import { useUser } from '@/contexts/user-context';
@@ -274,7 +275,7 @@ export default function DashboardPage() {
                   <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} />
                   <YAxis tickLine={false} axisLine={false} tickMargin={8} allowDecimals={false} />
                   <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
-                  <BarChart dataKey="value" fill="var(--color-users)" radius={4} />
+                  <Bar dataKey="value" fill="var(--color-users)" radius={4} />
                 </BarChart>
               </ChartContainer>
             )}
