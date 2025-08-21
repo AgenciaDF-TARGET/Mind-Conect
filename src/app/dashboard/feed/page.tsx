@@ -64,7 +64,7 @@ export default function FeedPage() {
   const [newPostContent, setNewPostContent] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
-  const { user, loading } = useUser();
+  const { user, profile, loading } = useUser();
   const { toast } = useToast();
   const [pendingPosts, setPendingPosts] = useState<PendingPost[]>([]);
   
@@ -311,12 +311,12 @@ export default function FeedPage() {
                 <AvatarFallback>{userAvatarFallback}</AvatarFallback>
                 </Avatar>
                 <h2 className="font-semibold">{user?.displayName || "Usuário"}</h2>
-                <p className="text-sm text-muted-foreground">Desenvolvedor Web</p>
+                <p className="text-sm text-muted-foreground">{profile?.title || 'Novo Usuário'}</p>
             </CardContent>
             <CardFooter className="flex flex-col gap-2 p-4 border-t">
                 <div className="w-full flex justify-between text-sm">
                     <span>Conexões</span>
-                    <span className="font-semibold text-primary">0</span>
+                    <span className="font-semibold text-primary">{profile?.connections?.length || 0}</span>
                 </div>
                 <div className="w-full flex justify-between text-sm">
                     <span>Visitas ao perfil</span>
