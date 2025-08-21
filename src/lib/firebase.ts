@@ -6,13 +6,13 @@ import { getStorage } from 'firebase/storage';
 import { getDatabase } from 'firebase/database';
 
 const firebaseConfig: FirebaseOptions = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_AUTH_DOMAIN",
-  databaseURL: "YOUR_DATABASE_URL",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_STORAGE_BUCKET",
-  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyCRrNapubHv8kl1xlvrcUCeW2k_AkN0ZU4",
+  authDomain: "conectamente-zb5kj.firebaseapp.com",
+  databaseURL: "https://conectamente-zb5kj-default-rtdb.firebaseio.com",
+  projectId: "conectamente-zb5kj",
+  storageBucket: "conectamente-zb5kj.appspot.com",
+  messagingSenderId: "642424357925",
+  appId: "1:642424357925:web:0193e2c49b9fc7e2bb2bcc"
 };
 
 // Initialize Firebase
