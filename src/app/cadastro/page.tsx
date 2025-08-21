@@ -7,7 +7,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { getAuth, createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { doc, setDoc } from "firebase/firestore"; 
+import { doc, setDoc, serverTimestamp } from "firebase/firestore"; 
 import { app, db } from '@/lib/firebase';
 
 import { Button } from '@/components/ui/button';
@@ -58,6 +58,7 @@ export default function CadastroPage() {
           connections: [],
           coverUrl: "https://placehold.co/800x200.png",
           avatarUrl: `https://placehold.co/150x150.png`,
+          createdAt: serverTimestamp(),
       });
 
       // 3. Update the auth profile with display name and photo

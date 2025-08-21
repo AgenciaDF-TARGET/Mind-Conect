@@ -15,8 +15,10 @@ import {
 } from "@/components/ui/chart"
 import type { ChartConfig } from "@/components/ui/chart"
 import { useUser } from '@/contexts/user-context';
-import { collection, getDocs } from 'firebase/firestore';
+import { collection, getDocs, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { subMonths, format, getMonth, getYear } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
 const emptyData = [
   { month: "Jan", value: 0 },
@@ -36,9 +38,9 @@ const chartConfig: ChartConfig = {
     label: "Novos Usuários",
     color: "hsl(var(--chart-2))",
   },
-   value: { // for empty state
-    label: "Value",
-    color: "hsl(var(--muted))",
+   value: { 
+    label: "Novos Usuários",
+    color: "hsl(var(--chart-2))",
   }
 }
 
@@ -47,11 +49,17 @@ const popularServices: any[] = []
 
 const ADMIN_EMAIL = 'davi@dftarget.com.br';
 
+type UserGrowthData = {
+    month: string;
+    value: number;
+}
+
 export default function DashboardPage() {
   const { user, loading } = useUser();
   const router = useRouter();
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [totalUsers, setTotalUsers] = useState(0);
+  const [userGrowthData, setUserGrowthData] = useState<UserGrowthData[]>(emptyData);
   const [isFetchingStats, setIsFetchingStats] = useState(true);
 
   useEffect(() => {
@@ -74,6 +82,42 @@ export default function DashboardPage() {
                 const usersCollectionRef = collection(db, "users");
                 const userSnapshot = await getDocs(usersCollectionRef);
                 setTotalUsers(userSnapshot.size);
+
+                // Process user growth data
+                const now = new Date();
+                const userCountsByMonth: { [key: string]: number } = {};
+                const last6MonthsKeys: string[] = [];
+
+                // Initialize last 6 months keys and counts
+                for (let i = 5; i >= 0; i--) {
+                    const d = subMonths(now, i);
+                    const key = format(d, 'yyyy-MM');
+                    last6MonthsKeys.push(key);
+                    userCountsByMonth[key] = 0;
+                }
+
+                userSnapshot.docs.forEach(doc => {
+                    const data = doc.data();
+                    const createdAt = data.createdAt;
+                    if (createdAt && createdAt instanceof Timestamp) {
+                       const date = createdAt.toDate();
+                       const key = format(date, 'yyyy-MM');
+                       if (userCountsByMonth[key] !== undefined) {
+                           userCountsByMonth[key]++;
+                       }
+                    }
+                });
+                
+                const formattedGrowthData = last6MonthsKeys.map(key => {
+                    const [year, month] = key.split('-').map(Number);
+                    const date = new Date(year, month - 1);
+                     return {
+                        month: format(date, 'MMM', { locale: ptBR }),
+                        value: userCountsByMonth[key],
+                    }
+                });
+                setUserGrowthData(formattedGrowthData);
+
             } catch (error) {
                 console.error("Error fetching stats:", error);
             } finally {
@@ -169,7 +213,7 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             <ChartContainer config={chartConfig} className="h-[300px] w-full">
-              <BarChart data={emptyData}>
+              <BarChart data={userGrowthData}>
                  <CartesianGrid vertical={false} />
                  <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
                  <YAxis tickLine={false} axisLine={false} tickMargin={8} />

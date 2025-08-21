@@ -7,7 +7,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { getAuth, createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { doc, setDoc } from "firebase/firestore"; 
+import { doc, setDoc, serverTimestamp } from "firebase/firestore"; 
 import { app, db } from '@/lib/firebase';
 
 import { Button } from '@/components/ui/button';
@@ -66,6 +66,7 @@ export default function CreateAdminPage() {
             coverUrl: "https://placehold.co/800x200.png",
             avatarUrl: `https://placehold.co/150x150.png`,
             status: 'Active',
+            createdAt: serverTimestamp(),
         });
       }
 
