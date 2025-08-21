@@ -123,11 +123,6 @@ export default function ChatWindow({ selectedConversation, messages, user, profi
                     </div>
                 </div>
                 <div className="ml-auto flex items-center gap-2">
-                    <Button variant="ghost" size="icon" asChild>
-                      <Link href={`/dashboard/eventos/call-${selectedConversation.id}`}>
-                        <Video />
-                      </Link>
-                    </Button>
                     <Button variant="ghost" size="icon">
                         <Phone />
                     </Button>
