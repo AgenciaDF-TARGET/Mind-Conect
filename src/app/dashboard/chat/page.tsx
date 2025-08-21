@@ -213,10 +213,23 @@ export default function ChatPage() {
   }
 
   return (
-    <div className="h-[calc(100vh-theme(spacing.24))] md:flex md:border md:rounded-lg bg-card mt-0 md:mt-6 overflow-hidden">
-      {/* Conversation List - always visible on desktop, conditionally on mobile */}
+    <div className="md:flex h-[calc(100vh-theme(spacing.24))] md:border md:rounded-lg bg-card mt-0 md:mt-6 overflow-hidden">
+      {/* Mobile: Full screen chat window overlay */}
+      {selectedConversation && (
+         <div className="md:hidden fixed inset-0 z-50 bg-background">
+            <ChatWindow 
+                selectedConversation={selectedConversation}
+                messages={messages}
+                user={user}
+                profile={profile}
+                onBack={() => setSelectedConversation(null)}
+            />
+         </div>
+      )}
+
+      {/* Conversation List */}
       <div className={cn(
-        "w-full md:w-1/3 flex flex-col rounded-none md:rounded-r-none border-0 md:border-r",
+        "w-full md:w-1/3 flex flex-col rounded-none md:rounded-r-none border-0 md:border-r h-full",
         selectedConversation && "hidden md:flex"
       )}>
         <CardHeader className="p-4 border-b shrink-0">
@@ -272,11 +285,8 @@ export default function ChatPage() {
         </CardContent>
       </div>
       
-      {/* Chat Window - conditionally visible on mobile, always on desktop */}
-      <div className={cn(
-        "w-full md:w-2/3 flex-col rounded-l-none",
-        selectedConversation ? "flex" : "hidden md:flex"
-      )}>
+      {/* Desktop Chat Window */}
+      <div className="hidden md:flex md:w-2/3 flex-col rounded-l-none">
         <ChatWindow 
             selectedConversation={selectedConversation}
             messages={messages}
