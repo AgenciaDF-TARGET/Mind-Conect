@@ -85,7 +85,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
      { href: '/dashboard/conexoes', icon: Users, label: 'Minha rede' },
      { href: '/dashboard/eventos', icon: Calendar, label: 'Eventos' },
      { key: 'notifications', icon: Bell, label: 'Notificações' },
-     { href: '/dashboard/marketplace', icon: Store, label: 'Vagas' },
+     { href: '/dashboard/marketplace', icon: Store, label: 'Marketplace' },
   ]
 
 
