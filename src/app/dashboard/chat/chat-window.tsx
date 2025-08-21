@@ -20,7 +20,7 @@ type Conversation = {
     fallback: string;
     lastMessage: string;
     time: string;
-    online: boolean; // This will be static for now
+    online: boolean; 
     otherUserId: string;
 }
 
@@ -99,10 +99,13 @@ export default function ChatWindow({ selectedConversation, messages, user, profi
                     <ArrowLeft />
                 </Button>
                 <div className="flex items-center gap-4">
-                    <Avatar className="h-10 w-10">
-                        <AvatarImage src={selectedConversation.avatarUrl} alt={selectedConversation.name} data-ai-hint="person avatar" />
-                        <AvatarFallback>{selectedConversation.fallback}</AvatarFallback>
-                    </Avatar>
+                     <div className="relative">
+                        <Avatar className="h-10 w-10">
+                            <AvatarImage src={selectedConversation.avatarUrl} alt={selectedConversation.name} data-ai-hint="person avatar" />
+                            <AvatarFallback>{selectedConversation.fallback}</AvatarFallback>
+                        </Avatar>
+                        {selectedConversation.online && <span className="absolute bottom-0 right-0 block h-2.5 w-2.5 rounded-full bg-green-500 ring-2 ring-background" />}
+                    </div>
                     <div>
                         <h3 className="font-semibold">{selectedConversation.name}</h3>
                         <p className="text-sm text-muted-foreground">{selectedConversation.online ? 'Online' : 'Offline'}</p>

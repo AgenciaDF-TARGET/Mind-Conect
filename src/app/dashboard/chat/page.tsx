@@ -37,7 +37,7 @@ type Conversation = {
     fallback: string;
     lastMessage: string;
     time: string;
-    online: boolean; // This will be static for now
+    online: boolean; 
     otherUserId: string;
 }
 
@@ -68,72 +68,75 @@ export default function ChatPage() {
     const q = query(chatRoomsRef, where('participants', 'array-contains', user.uid));
 
     const unsubscribe = onSnapshot(q, async (querySnapshot) => {
-      const convos: Conversation[] = [];
-      const userIds: string[] = [];
+      const convosData: Omit<Conversation, 'name' | 'avatarUrl' | 'fallback' | 'online'>[] = [];
+      const userIds = new Set<string>();
 
       querySnapshot.forEach(doc => {
           const data = doc.data();
           const otherUserId = data.participants.find((p: string) => p !== user.uid);
-          if(otherUserId) userIds.push(otherUserId);
+          if(otherUserId) {
+            userIds.add(otherUserId);
+            convosData.push({
+                id: doc.id,
+                otherUserId: otherUserId,
+                lastMessage: data.lastMessage?.text || "Nenhuma mensagem ainda.",
+                time: data.lastMessage?.createdAt ? formatDistanceToNow(data.lastMessage.createdAt.toDate(), { locale: ptBR, addSuffix: true }) : '',
+            });
+          }
       });
       
-      // Also add the initialUserId if it's not already there, to ensure we can create a new convo
-      if (initialUserId && !userIds.includes(initialUserId)) {
-          userIds.push(initialUserId);
-      }
-
-      if (userIds.length > 0) {
-        const usersRef = collection(db, "users");
-        
-        // Firestore 'in' queries are limited to 30 elements. Chunking is needed for more.
-        const userChunks = [];
-        for (let i = 0; i < userIds.length; i += 30) {
-            userChunks.push(userIds.slice(i, i + 30));
-        }
-
-        const usersData = new Map();
-        for (const chunk of userChunks) {
-            const usersQuery = query(usersRef, where(documentId(), 'in', chunk));
-            const usersSnapshot = await getDocs(usersQuery);
-            usersSnapshot.forEach(doc => usersData.set(doc.id, doc.data()));
-        }
-
-        querySnapshot.forEach(doc => {
-            const data = doc.data();
-            const otherUserId = data.participants.find((p: string) => p !== user.uid);
-            const otherUserData = usersData.get(otherUserId);
-            if (otherUserData) {
-                convos.push({
-                    id: doc.id,
-                    otherUserId: otherUserId,
-                    name: otherUserData.name,
-                    avatarUrl: otherUserData.avatarUrl,
-                    fallback: otherUserData.name.substring(0, 2),
-                    lastMessage: data.lastMessage?.text || "Nenhuma mensagem ainda.",
-                    time: data.lastMessage?.createdAt ? formatDistanceToNow(data.lastMessage.createdAt.toDate(), { locale: ptBR, addSuffix: true }) : '',
-                    online: false, // Placeholder
-                });
-            }
-        });
-      }
-
-      setConversations(convos);
-      setIsLoadingConversations(false);
-      
-       // After conversations are loaded, check if we need to pre-select one
       if (initialUserId) {
-        const existingConvo = convos.find(c => c.otherUserId === initialUserId);
-        if (existingConvo) {
-          setSelectedConversation(existingConvo);
-        } else {
-          handleCreateConversation(initialUserId);
-        }
-        // Clean up URL by removing the query parameter
-        router.replace('/dashboard/chat', undefined);
+          userIds.add(initialUserId);
       }
+      
+      if(userIds.size === 0) {
+        setConversations([]);
+        setIsLoadingConversations(false);
+        return;
+      }
+
+      // Listen to user data changes (for online status)
+      const usersRef = collection(db, "users");
+      const usersQuery = query(usersRef, where(documentId(), 'in', Array.from(userIds)));
+
+      const unsubscribeUsers = onSnapshot(usersQuery, (usersSnapshot) => {
+        const usersData = new Map();
+        usersSnapshot.forEach(doc => usersData.set(doc.id, doc.data()));
+
+        const updatedConvos = convosData.map(convo => {
+             const otherUserData = usersData.get(convo.otherUserId);
+             if (otherUserData) {
+                 return {
+                     ...convo,
+                     name: otherUserData.name,
+                     avatarUrl: otherUserData.avatarUrl,
+                     fallback: otherUserData.name.substring(0, 2),
+                     online: otherUserData.online || false, 
+                 };
+             }
+             return null;
+        }).filter(Boolean) as Conversation[];
+
+        setConversations(updatedConvos);
+        setIsLoadingConversations(false);
+
+        // After conversations are loaded, check if we need to pre-select one
+        if (initialUserId) {
+            const existingConvo = updatedConvos.find(c => c.otherUserId === initialUserId);
+            if (existingConvo) {
+            setSelectedConversation(existingConvo);
+            } else {
+            handleCreateConversation(initialUserId);
+            }
+            // Clean up URL by removing the query parameter
+            router.replace('/dashboard/chat', undefined);
+        }
+      });
+
+      return () => unsubscribeUsers(); // Cleanup user listener
     });
 
-    return () => unsubscribe();
+    return () => unsubscribe(); // Cleanup chatrooms listener
   }, [user, loading, initialUserId, router]);
 
   // Effect to load messages for selected conversation
@@ -187,7 +190,7 @@ export default function ChatPage() {
             fallback: otherUserData.name.substring(0, 2),
             lastMessage: "Inicie a conversa!",
             time: 'agora',
-            online: false,
+            online: otherUserData.online || false,
         };
         // Add to local state if not already there to avoid full reload
         if (!conversations.find(c => c.id === newConvo.id)) {

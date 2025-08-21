@@ -3,7 +3,8 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, Dispatch, SetStateAction } from 'react';
 import { getAuth, onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { doc, onSnapshot, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { getDatabase, ref, onValue, goOffline, goOnline, onDisconnect, set } from "firebase/database";
 import { app, db } from '@/lib/firebase';
 
 // Define the structure of the user's profile data from Firestore
@@ -13,6 +14,8 @@ export interface UserProfile {
   about?: string;
   skills?: string[];
   connections?: string[];
+  online?: boolean;
+  lastSeen?: any;
 }
 
 interface UserContextType {
@@ -29,45 +32,82 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const auth = getAuth(app);
+  const rtdb = getDatabase(app);
 
   useEffect(() => {
     const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
-      // If no user, we can stop loading and clear profile
       if (!currentUser) {
         setProfile(null);
         setLoading(false);
       }
     });
-    // Cleanup auth listener on component unmount
     return () => unsubscribeAuth();
   }, [auth]);
 
   useEffect(() => {
-    // If there is no user, do nothing. The auth effect will handle loading state.
     if (!user) {
       return;
     }
-
-    // Set loading to true whenever the user object changes
+    
     setLoading(true);
+    const userStatusDatabaseRef = ref(rtdb, '/status/' + user.uid);
+    const userStatusFirestoreRef = doc(db, '/users/' + user.uid);
+
+    const isOfflineForDatabase = {
+        state: 'offline',
+        last_changed: serverTimestamp(),
+    };
+
+    const isOnlineForDatabase = {
+        state: 'online',
+        last_changed: serverTimestamp(),
+    };
+    
+    const isOfflineForFirestore = {
+        online: false,
+        lastSeen: serverTimestamp(),
+    };
+
+    const isOnlineForFirestore = {
+        online: true,
+        lastSeen: serverTimestamp(),
+    };
+
+    // Listen for connection state and update accordingly
+    const connectedRef = ref(rtdb, '.info/connected');
+    const unsubscribeConnected = onValue(connectedRef, (snap) => {
+        if (snap.val() === false) {
+            updateDoc(userStatusFirestoreRef, isOfflineForFirestore);
+            return;
+        }
+
+        onDisconnect(userStatusDatabaseRef).set(isOfflineForDatabase).then(() => {
+            set(userStatusDatabaseRef, isOnlineForDatabase);
+            updateDoc(userStatusFirestoreRef, isOnlineForFirestore);
+        });
+    });
+
     const profileDocRef = doc(db, "users", user.uid);
     const unsubscribeProfile = onSnapshot(profileDocRef, (doc) => {
       if (doc.exists()) {
         setProfile(doc.data() as UserProfile);
       } else {
-        setProfile({}); // User exists but has no profile document yet
+        setProfile({});
       }
-      setLoading(false); // Stop loading ONLY after profile is fetched
+      setLoading(false);
     }, (error) => {
       console.error("Error fetching user profile:", error);
-      setProfile(null); // Clear profile on error
+      setProfile(null);
       setLoading(false);
     });
 
-    // Cleanup profile listener on user change or component unmount
-    return () => unsubscribeProfile();
-  }, [user]);
+    return () => {
+      unsubscribeProfile();
+      unsubscribeConnected();
+      goOffline(rtdb); // Ensure user is marked offline on cleanup
+    };
+  }, [user, rtdb]);
 
 
   return (
