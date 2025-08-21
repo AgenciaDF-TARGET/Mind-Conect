@@ -316,24 +316,26 @@ export default function FeedPage() {
       <aside className="hidden md:flex flex-col gap-6">
         {user ? (
             <Card>
-            <CardContent className="p-4 text-center">
-                <Avatar className="h-20 w-20 mx-auto mb-4">
-                <AvatarImage src={user?.photoURL || "https://placehold.co/100x100.png"} alt="Seu Avatar" data-ai-hint="person avatar" />
-                <AvatarFallback>{userAvatarFallback}</AvatarFallback>
-                </Avatar>
-                <h2 className="font-semibold">{user?.displayName || "Usuário"}</h2>
-                <p className="text-sm text-muted-foreground">{profile?.title || 'Novo Usuário'}</p>
-            </CardContent>
-            <CardFooter className="flex flex-col gap-2 p-4 border-t">
-                <div className="w-full flex justify-between text-sm">
-                    <span>Conexões</span>
-                    <span className="font-semibold text-primary">{profile?.connections?.length || 0}</span>
-                </div>
-                <div className="w-full flex justify-between text-sm">
-                    <span>Visitas ao perfil</span>
-                    <span className="font-semibold text-primary">0</span>
-                </div>
-            </CardFooter>
+              <CardContent className="p-4 text-center">
+                  <Link href="/dashboard/profile/usuario-atual">
+                      <Avatar className="h-20 w-20 mx-auto mb-4 hover:opacity-90 transition-opacity">
+                          <AvatarImage src={user?.photoURL || "https://placehold.co/100x100.png"} alt="Seu Avatar" data-ai-hint="person avatar" />
+                          <AvatarFallback>{userAvatarFallback}</AvatarFallback>
+                      </Avatar>
+                      <h2 className="font-semibold hover:underline">{user?.displayName || "Usuário"}</h2>
+                  </Link>
+                  <p className="text-sm text-muted-foreground">{profile?.title || 'Novo Usuário'}</p>
+              </CardContent>
+              <CardFooter className="flex flex-col gap-2 p-4 border-t">
+                  <div className="w-full flex justify-between text-sm">
+                      <span>Conexões</span>
+                      <span className="font-semibold text-primary">{profile?.connections?.length || 0}</span>
+                  </div>
+                  <div className="w-full flex justify-between text-sm">
+                      <span>Visitas ao perfil</span>
+                      <span className="font-semibold text-primary">0</span>
+                  </div>
+              </CardFooter>
             </Card>
         ): (
             <Card>
@@ -485,18 +487,18 @@ export default function FeedPage() {
             <Card key={post.id}>
               <CardHeader>
                 <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-center gap-4">
-                    <Avatar>
-                      <AvatarImage src={post.author.avatarUrl} alt={post.author.name} data-ai-hint="person avatar" />
-                      <AvatarFallback>{post.author.fallback}</AvatarFallback>
-                    </Avatar>
-                    <div>
-                      <p className="font-semibold">{post.author.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {post.createdAt ? formatDistanceToNow(post.createdAt.toDate(), { addSuffix: true, locale: ptBR }) : 'agora mesmo'}
-                      </p>
-                    </div>
-                  </div>
+                   <Link href={`/dashboard/profile/${post.author.uid}`} className="flex items-center gap-4 group">
+                      <Avatar>
+                        <AvatarImage src={post.author.avatarUrl} alt={post.author.name} data-ai-hint="person avatar" />
+                        <AvatarFallback>{post.author.fallback}</AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <p className="font-semibold group-hover:underline">{post.author.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {post.createdAt ? formatDistanceToNow(post.createdAt.toDate(), { addSuffix: true, locale: ptBR }) : 'agora mesmo'}
+                        </p>
+                      </div>
+                  </Link>
                    {(isAdmin || user?.uid === post.author.uid) && (
                     <AlertDialog>
                         <DropdownMenu>
@@ -647,3 +649,5 @@ export default function FeedPage() {
     </div>
   );
 }
+
+    
