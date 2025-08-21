@@ -9,10 +9,12 @@ import { Search, Plus, Store, Loader2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import slugify from "slugify";
-import { db } from '@/lib/firebase';
+import { db, storage } from '@/lib/firebase';
 import { collection, addDoc, onSnapshot, query, orderBy, serverTimestamp } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import CreateServiceModal, { type ServiceFormValues } from './create-service-modal';
 import { useUser } from '@/contexts/user-context';
+import { useToast } from '@/hooks/use-toast';
 
 type Service = {
   id: string;
@@ -31,6 +33,7 @@ const generateSlug = (id: string) => {
 
 export default function MarketplacePage() {
   const { user, loading } = useUser();
+  const { toast } = useToast();
   const [services, setServices] = useState<Service[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -50,14 +53,27 @@ export default function MarketplacePage() {
   const handleCreateService = async (serviceData: ServiceFormValues) => {
     if (!user || !user.displayName) return;
     try {
+        const imageFile = serviceData.image;
+        const filePath = `services/${user.uid}/${Date.now()}_${imageFile.name}`;
+        const storageRef = ref(storage, filePath);
+        
+        await uploadBytes(storageRef, imageFile);
+        const imageUrl = await getDownloadURL(storageRef);
+
         await addDoc(collection(db, 'services'), {
-            ...serviceData,
+            title: serviceData.title,
+            description: serviceData.description,
+            price: serviceData.price,
+            category: serviceData.category,
+            imageHint: serviceData.imageHint,
+            imageUrl,
             partner: user.displayName,
             partnerId: user.uid,
             createdAt: serverTimestamp(),
         });
     } catch (error) {
         console.error("Error creating service: ", error);
+        toast({ title: "Erro", description: "Não foi possível anunciar o serviço.", variant: "destructive" });
     }
   };
 

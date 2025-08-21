@@ -18,19 +18,21 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon } from 'lucide-react';
+import { CalendarIcon, ImageUp, X } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import Image from 'next/image';
+import imageCompression from 'browser-image-compression';
 
 const eventFormSchema = z.object({
   title: z.string().min(5, 'O título deve ter pelo menos 5 caracteres.'),
   date: z.date({ required_error: 'A data do evento é obrigatória.' }),
   location: z.string().min(3, 'A localização é obrigatória.'),
-  imageUrl: z.string().url('Por favor, insira uma URL de imagem válida.'),
+  image: z.instanceof(File, { message: 'A imagem de capa é obrigatória.' }),
 });
 
-type EventFormValues = z.infer<typeof eventFormSchema>;
+export type EventFormValues = z.infer<typeof eventFormSchema>;
 
 interface CreateEventModalProps {
   isOpen: boolean;
@@ -40,14 +42,44 @@ interface CreateEventModalProps {
 
 export default function CreateEventModal({ isOpen, onClose, onCreateEvent }: CreateEventModalProps) {
   const { toast } = useToast();
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  
   const form = useForm<EventFormValues>({
     resolver: zodResolver(eventFormSchema),
     defaultValues: {
       title: '',
       location: '',
-      imageUrl: 'https://placehold.co/600x400.png',
     },
   });
+
+  const handleImageChange = async (event: React.ChangeEvent<HTMLInputElement>, fieldChange: (file: File) => void) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+        toast({ title: "Arquivo Inválido", description: "Por favor, selecione um arquivo de imagem.", variant: "destructive" });
+        return;
+    }
+
+    try {
+        const compressedFile = await imageCompression(file, { maxSizeMB: 0.5, maxWidthOrHeight: 1280 });
+        fieldChange(compressedFile);
+        
+        const reader = new FileReader();
+        reader.onloadend = () => setImagePreview(reader.result as string);
+        reader.readAsDataURL(compressedFile);
+    } catch (error) {
+        console.error('Image compression error:', error);
+        toast({ title: "Erro de Imagem", description: "Não foi possível processar a imagem.", variant: "destructive" });
+    }
+  };
+  
+  const removeImage = () => {
+    setImagePreview(null);
+    form.setValue('image', undefined as any, { shouldValidate: true });
+    const fileInput = document.getElementById('image-upload-event') as HTMLInputElement;
+    if (fileInput) fileInput.value = "";
+  }
 
   const onSubmit = (data: EventFormValues) => {
     onCreateEvent(data);
@@ -56,11 +88,18 @@ export default function CreateEventModal({ isOpen, onClose, onCreateEvent }: Cre
       description: `O evento "${data.title}" foi agendado com sucesso.`,
     });
     form.reset();
+    setImagePreview(null);
     onClose();
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={(open) => {
+        if(!open) {
+            form.reset();
+            setImagePreview(null);
+        }
+        onClose();
+    }}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>Criar Novo Evento</DialogTitle>
@@ -69,7 +108,7 @@ export default function CreateEventModal({ isOpen, onClose, onCreateEvent }: Cre
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4 max-h-[70vh] overflow-y-auto pr-4">
             <FormField
               control={form.control}
               name="title"
@@ -148,15 +187,31 @@ export default function CreateEventModal({ isOpen, onClose, onCreateEvent }: Cre
                 </FormItem>
               )}
             />
-            <FormField
+             <FormField
               control={form.control}
-              name="imageUrl"
+              name="image"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>URL da Imagem de Capa</FormLabel>
-                  <FormControl>
-                    <Input placeholder="https://exemplo.com/imagem.png" {...field} />
-                  </FormControl>
+                  <FormLabel>Imagem de Capa</FormLabel>
+                    {imagePreview ? (
+                      <div className="relative w-full aspect-video rounded-md border overflow-hidden">
+                        <Image src={imagePreview} alt="Pré-visualização da imagem" fill style={{ objectFit: 'cover' }} />
+                        <Button type="button" size="icon" variant="destructive" className="absolute top-2 right-2 h-7 w-7" onClick={removeImage}>
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ) : (
+                      <FormControl>
+                        <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted">
+                            <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                                <ImageUp className="w-8 h-8 mb-2 text-muted-foreground" />
+                                <p className="mb-2 text-sm text-muted-foreground">Clique para fazer o upload</p>
+                                <p className="text-xs text-muted-foreground">PNG, JPG (MAX. 800x400px)</p>
+                            </div>
+                            <Input id="image-upload-event" type="file" className="hidden" accept="image/png, image/jpeg" onChange={(e) => handleImageChange(e, field.onChange)} />
+                        </label>
+                      </FormControl>
+                    )}
                   <FormMessage />
                 </FormItem>
               )}

@@ -1,6 +1,7 @@
 
 'use client';
 
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -18,13 +19,16 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import Image from 'next/image';
+import { ImageUp, X } from 'lucide-react';
+import imageCompression from 'browser-image-compression';
 
 const serviceFormSchema = z.object({
   title: z.string().min(5, 'O título deve ter pelo menos 5 caracteres.'),
   description: z.string().min(20, 'A descrição deve ter pelo menos 20 caracteres.'),
   price: z.string().min(1, 'O preço é obrigatório.'),
   category: z.string({ required_error: 'A categoria é obrigatória.'}),
-  imageUrl: z.string().url('Por favor, insira uma URL de imagem válida.'),
+  image: z.instanceof(File, { message: 'A imagem de capa é obrigatória.' }),
   imageHint: z.string().optional(),
 });
 
@@ -38,17 +42,47 @@ interface CreateServiceModalProps {
 
 export default function CreateServiceModal({ isOpen, onClose, onCreateService }: CreateServiceModalProps) {
   const { toast } = useToast();
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+
   const form = useForm<ServiceFormValues>({
     resolver: zodResolver(serviceFormSchema),
     defaultValues: {
       title: '',
       description: '',
       price: '',
-      category: '',
-      imageUrl: 'https://placehold.co/600x400.png',
+      category: undefined,
       imageHint: 'service',
     },
   });
+
+  const handleImageChange = async (event: React.ChangeEvent<HTMLInputElement>, fieldChange: (file: File) => void) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+        toast({ title: "Arquivo Inválido", description: "Por favor, selecione um arquivo de imagem.", variant: "destructive" });
+        return;
+    }
+
+    try {
+        const compressedFile = await imageCompression(file, { maxSizeMB: 0.5, maxWidthOrHeight: 1280 });
+        fieldChange(compressedFile);
+        
+        const reader = new FileReader();
+        reader.onloadend = () => setImagePreview(reader.result as string);
+        reader.readAsDataURL(compressedFile);
+    } catch (error) {
+        console.error('Image compression error:', error);
+        toast({ title: "Erro de Imagem", description: "Não foi possível processar a imagem.", variant: "destructive" });
+    }
+  };
+
+   const removeImage = () => {
+    setImagePreview(null);
+    form.setValue('image', undefined as any, { shouldValidate: true });
+    const fileInput = document.getElementById('image-upload-service') as HTMLInputElement;
+    if (fileInput) fileInput.value = "";
+  }
 
   const onSubmit = (data: ServiceFormValues) => {
     onCreateService(data);
@@ -57,11 +91,18 @@ export default function CreateServiceModal({ isOpen, onClose, onCreateService }:
       description: `O serviço "${data.title}" foi publicado com sucesso.`,
     });
     form.reset();
+    setImagePreview(null);
     onClose();
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={(open) => {
+        if(!open) {
+            form.reset();
+            setImagePreview(null);
+        }
+        onClose();
+    }}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Anunciar Novo Serviço</DialogTitle>
@@ -136,15 +177,31 @@ export default function CreateServiceModal({ isOpen, onClose, onCreateService }:
                     )}
                 />
             </div>
-            <FormField
+             <FormField
               control={form.control}
-              name="imageUrl"
+              name="image"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>URL da Imagem de Capa</FormLabel>
-                  <FormControl>
-                    <Input placeholder="https://exemplo.com/imagem.png" {...field} />
-                  </FormControl>
+                  <FormLabel>Imagem de Capa</FormLabel>
+                   {imagePreview ? (
+                      <div className="relative w-full aspect-video rounded-md border overflow-hidden">
+                        <Image src={imagePreview} alt="Pré-visualização da imagem" fill style={{ objectFit: 'cover' }} />
+                        <Button type="button" size="icon" variant="destructive" className="absolute top-2 right-2 h-7 w-7" onClick={removeImage}>
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ) : (
+                      <FormControl>
+                        <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted">
+                            <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                                <ImageUp className="w-8 h-8 mb-2 text-muted-foreground" />
+                                <p className="mb-2 text-sm text-muted-foreground">Clique para fazer o upload</p>
+                                <p className="text-xs text-muted-foreground">PNG, JPG (MAX. 800x400px)</p>
+                            </div>
+                            <Input id="image-upload-service" type="file" className="hidden" accept="image/png, image/jpeg" onChange={(e) => handleImageChange(e, field.onChange)} />
+                        </label>
+                      </FormControl>
+                    )}
                   <FormMessage />
                 </FormItem>
               )}

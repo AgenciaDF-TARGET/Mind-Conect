@@ -10,11 +10,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ArrowRight, Video, Plus, CalendarPlus, Loader2 } from "lucide-react";
 import Link from "next/link";
 import slugify from 'slugify';
-import CreateEventModal from './create-event-modal';
+import CreateEventModal, { type EventFormValues } from './create-event-modal';
 import Image from 'next/image';
-import { db } from '@/lib/firebase';
+import { db, storage } from '@/lib/firebase';
 import { collection, addDoc, onSnapshot, query, orderBy, serverTimestamp } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { useUser } from '@/contexts/user-context';
+import { useToast } from '@/hooks/use-toast';
 
 type Event = {
     id: string;
@@ -37,6 +39,7 @@ export default function EventosPage() {
   const [hoveredEvent, setHoveredEvent] = useState<Event | null>(null);
   const [popoverPosition, setPopoverPosition] = useState({ top: 0, left: 0 });
   const { user, loading } = useUser();
+  const { toast } = useToast();
 
   useEffect(() => {
     if (loading || !user) return;
@@ -56,16 +59,29 @@ export default function EventosPage() {
     return () => unsubscribe();
   }, [loading, user]);
 
-  const handleCreateEvent = async (newEvent: Omit<Event, 'id' | 'attendees' | 'isLive'>) => {
+  const handleCreateEvent = async (data: EventFormValues) => {
+    if (!user) return;
     try {
+        const imageFile = data.image;
+        const filePath = `events/${user.uid}/${Date.now()}_${imageFile.name}`;
+        const storageRef = ref(storage, filePath);
+        
+        await uploadBytes(storageRef, imageFile);
+        const imageUrl = await getDownloadURL(storageRef);
+        
         await addDoc(collection(db, 'events'), {
-            ...newEvent,
+            title: data.title,
+            date: data.date,
+            location: data.location,
+            imageUrl,
             createdAt: serverTimestamp(),
             attendees: [],
             isLive: false,
         });
+
     } catch (error) {
         console.error("Error creating event: ", error);
+        toast({ title: "Erro", description: "Não foi possível criar o evento.", variant: "destructive" });
     }
   };
 
