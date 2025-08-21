@@ -12,6 +12,9 @@ import type { User as FirebaseUser } from 'firebase/auth';
 import type { UserProfile } from '@/contexts/user-context';
 import { addDoc, collection, doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { formatDistanceToNow } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+
 
 type Conversation = {
     id: string; // chatRoomId
@@ -22,6 +25,7 @@ type Conversation = {
     time: string;
     online: boolean; 
     otherUserId: string;
+    lastSeen?: any;
 }
 
 type Message = {
@@ -92,6 +96,11 @@ export default function ChatWindow({ selectedConversation, messages, user, profi
         );
     }
     
+    const formatLastSeen = (lastSeen: any) => {
+        if (!lastSeen) return 'Offline';
+        return `Visto ${formatDistanceToNow(lastSeen.toDate(), { locale: ptBR, addSuffix: true })}`;
+    }
+
     return (
         <div className="flex flex-col h-full w-full">
             <header className="flex items-center p-4 border-b shrink-0">
@@ -108,7 +117,9 @@ export default function ChatWindow({ selectedConversation, messages, user, profi
                     </div>
                     <div>
                         <h3 className="font-semibold">{selectedConversation.name}</h3>
-                        <p className="text-sm text-muted-foreground">{selectedConversation.online ? 'Online' : 'Offline'}</p>
+                        <p className="text-sm text-muted-foreground">
+                             {selectedConversation.online ? <span className="text-green-500 font-semibold">Online</span> : formatLastSeen(selectedConversation.lastSeen)}
+                        </p>
                     </div>
                 </div>
                 <div className="ml-auto flex items-center gap-2">

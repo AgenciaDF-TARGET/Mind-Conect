@@ -39,6 +39,7 @@ type Conversation = {
     time: string;
     online: boolean; 
     otherUserId: string;
+    lastSeen?: any;
 }
 
 type Message = {
@@ -68,7 +69,7 @@ export default function ChatPage() {
     const q = query(chatRoomsRef, where('participants', 'array-contains', user.uid));
 
     const unsubscribe = onSnapshot(q, async (querySnapshot) => {
-      const convosData: Omit<Conversation, 'name' | 'avatarUrl' | 'fallback' | 'online'>[] = [];
+      const convosData: Omit<Conversation, 'name' | 'avatarUrl' | 'fallback' | 'online' | 'lastSeen'>[] = [];
       const userIds = new Set<string>();
 
       querySnapshot.forEach(doc => {
@@ -112,6 +113,7 @@ export default function ChatPage() {
                      avatarUrl: otherUserData.avatarUrl,
                      fallback: otherUserData.name.substring(0, 2),
                      online: otherUserData.online || false, 
+                     lastSeen: otherUserData.lastSeen,
                  };
              }
              return null;
@@ -191,6 +193,7 @@ export default function ChatPage() {
             lastMessage: "Inicie a conversa!",
             time: 'agora',
             online: otherUserData.online || false,
+            lastSeen: otherUserData.lastSeen,
         };
         // Add to local state if not already there to avoid full reload
         if (!conversations.find(c => c.id === newConvo.id)) {
