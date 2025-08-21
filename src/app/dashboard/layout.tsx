@@ -83,9 +83,9 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const mobileNavItems = [
      { href: '/dashboard/feed', icon: Home, label: 'Início' },
      { href: '/dashboard/conexoes', icon: Users, label: 'Minha rede' },
-     { href: '/dashboard/feed#post', icon: PlusCircle, label: 'Publicação' }, // Placeholder link
+     { href: '/dashboard/eventos', icon: Calendar, label: 'Eventos' },
      { key: 'notifications', icon: Bell, label: 'Notificações' },
-     { href: '/dashboard/marketplace', icon: Store, label: 'Marketplace' },
+     { href: '/dashboard/marketplace', icon: Store, label: 'Vagas' },
   ]
 
 
