@@ -127,6 +127,9 @@ export default function ChatWindow({ selectedConversation, messages, user, profi
                         <Phone />
                     </Button>
                     <Button variant="ghost" size="icon">
+                        <Video />
+                    </Button>
+                    <Button variant="ghost" size="icon">
                         <MoreVertical />
                     </Button>
                 </div>
