@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ArrowUp, DollarSign, Users, Link as LinkIcon, Calendar, Activity, Loader2 } from 'lucide-react'
 import {
@@ -17,8 +18,9 @@ import type { ChartConfig } from "@/components/ui/chart"
 import { useUser } from '@/contexts/user-context';
 import { collection, getDocs, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { subMonths, format, getMonth, getYear } from 'date-fns';
+import { subMonths, format, subDays, subYears, eachDayOfInterval, eachMonthOfInterval, eachYearOfInterval } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { cn } from '@/lib/utils';
 
 const emptyData = [
   { month: "Jan", value: 0 },
@@ -49,18 +51,22 @@ const popularServices: any[] = []
 
 const ADMIN_EMAIL = 'davi@dftarget.com.br';
 
-type UserGrowthData = {
-    month: string;
+type GrowthData = {
+    label: string;
     value: number;
 }
+
+type FilterType = 'daily' | 'monthly' | 'yearly';
+
 
 export default function DashboardPage() {
   const { user, loading } = useUser();
   const router = useRouter();
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [totalUsers, setTotalUsers] = useState(0);
-  const [userGrowthData, setUserGrowthData] = useState<UserGrowthData[]>(emptyData);
+  const [userGrowthData, setUserGrowthData] = useState<GrowthData[]>([]);
   const [isFetchingStats, setIsFetchingStats] = useState(true);
+  const [activeFilter, setActiveFilter] = useState<FilterType>('monthly');
 
   useEffect(() => {
     if (!loading) {
@@ -85,37 +91,57 @@ export default function DashboardPage() {
 
                 // Process user growth data
                 const now = new Date();
-                const userCountsByMonth: { [key: string]: number } = {};
-                const last6MonthsKeys: string[] = [];
-
-                // Initialize last 6 months keys and counts
-                for (let i = 5; i >= 0; i--) {
-                    const d = subMonths(now, i);
-                    const key = format(d, 'yyyy-MM');
-                    last6MonthsKeys.push(key);
-                    userCountsByMonth[key] = 0;
-                }
-
-                userSnapshot.docs.forEach(doc => {
+                const usersByDate = userSnapshot.docs.map(doc => {
                     const data = doc.data();
                     const createdAt = data.createdAt;
                     if (createdAt && createdAt instanceof Timestamp) {
-                       const date = createdAt.toDate();
-                       const key = format(date, 'yyyy-MM');
-                       if (userCountsByMonth[key] !== undefined) {
-                           userCountsByMonth[key]++;
-                       }
+                       return createdAt.toDate();
                     }
-                });
+                    return null;
+                }).filter(Boolean) as Date[];
                 
-                const formattedGrowthData = last6MonthsKeys.map(key => {
-                    const [year, month] = key.split('-').map(Number);
-                    const date = new Date(year, month - 1);
-                     return {
-                        month: format(date, 'MMM', { locale: ptBR }),
-                        value: userCountsByMonth[key],
-                    }
-                });
+                let formattedGrowthData: GrowthData[] = [];
+                if(activeFilter === 'daily') {
+                    const last7Days = eachDayOfInterval({ start: subDays(now, 6), end: now });
+                    const userCounts = new Map<string, number>(last7Days.map(day => [format(day, 'yyyy-MM-dd'), 0]));
+                    usersByDate.forEach(date => {
+                        const key = format(date, 'yyyy-MM-dd');
+                        if (userCounts.has(key)) {
+                            userCounts.set(key, (userCounts.get(key) || 0) + 1);
+                        }
+                    });
+                    formattedGrowthData = Array.from(userCounts.entries()).map(([dateKey, value]) => ({
+                       label: format(new Date(dateKey), 'dd/MM'),
+                       value
+                    }));
+                } else if (activeFilter === 'monthly') {
+                    const last6Months = eachMonthOfInterval({ start: subMonths(now, 5), end: now });
+                    const userCounts = new Map<string, number>(last6Months.map(month => [format(month, 'yyyy-MM'), 0]));
+                     usersByDate.forEach(date => {
+                        const key = format(date, 'yyyy-MM');
+                        if (userCounts.has(key)) {
+                            userCounts.set(key, (userCounts.get(key) || 0) + 1);
+                        }
+                    });
+                     formattedGrowthData = Array.from(userCounts.entries()).map(([monthKey, value]) => ({
+                       label: format(new Date(monthKey + '-02'), 'MMM', { locale: ptBR }),
+                       value
+                    }));
+                } else { // yearly
+                    const last5Years = eachYearOfInterval({ start: subYears(now, 4), end: now });
+                    const userCounts = new Map<string, number>(last5Years.map(year => [format(year, 'yyyy'), 0]));
+                     usersByDate.forEach(date => {
+                        const key = format(date, 'yyyy');
+                        if (userCounts.has(key)) {
+                            userCounts.set(key, (userCounts.get(key) || 0) + 1);
+                        }
+                    });
+                    formattedGrowthData = Array.from(userCounts.entries()).map(([yearKey, value]) => ({
+                       label: yearKey,
+                       value
+                    }));
+                }
+
                 setUserGrowthData(formattedGrowthData);
 
             } catch (error) {
@@ -126,7 +152,7 @@ export default function DashboardPage() {
         };
         fetchStats();
     }
-  }, [isAuthorized]);
+  }, [isAuthorized, activeFilter]);
 
   if (loading || !isAuthorized) {
     return (
@@ -135,6 +161,17 @@ export default function DashboardPage() {
       </div>
     );
   }
+  
+  const getChartDescription = () => {
+    switch (activeFilter) {
+      case 'daily':
+        return 'Novos usuários nos últimos 7 dias';
+      case 'monthly':
+        return 'Novos usuários nos últimos 6 meses';
+      case 'yearly':
+        return 'Novos usuários nos últimos 5 anos';
+    }
+  };
 
   return (
     <div className="flex flex-col gap-6 py-6">
@@ -157,7 +194,7 @@ export default function DashboardPage() {
                 <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-                {isFetchingStats ? (
+                {isFetchingStats && activeFilter === 'monthly' ? (
                     <Loader2 className="h-6 w-6 animate-spin" />
                 ) : (
                     <>
@@ -208,19 +245,34 @@ export default function DashboardPage() {
         </Card>
         <Card className="lg:col-span-3">
           <CardHeader>
-            <CardTitle>Crescimento de Usuários</CardTitle>
-             <CardDescription>Novos usuários nos últimos 6 meses</CardDescription>
+            <div className="flex justify-between items-start">
+              <div>
+                <CardTitle>Crescimento de Usuários</CardTitle>
+                <CardDescription>{getChartDescription()}</CardDescription>
+              </div>
+              <div className="flex items-center gap-1 bg-muted p-1 rounded-md">
+                 <Button size="xs" variant={activeFilter === 'daily' ? 'secondary' : 'ghost'} onClick={() => setActiveFilter('daily')} className="text-xs">Diário</Button>
+                 <Button size="xs" variant={activeFilter === 'monthly' ? 'secondary' : 'ghost'} onClick={() => setActiveFilter('monthly')} className="text-xs">Mensal</Button>
+                 <Button size="xs" variant={activeFilter === 'yearly' ? 'secondary' : 'ghost'} onClick={() => setActiveFilter('yearly')} className="text-xs">Anual</Button>
+              </div>
+            </div>
           </CardHeader>
           <CardContent>
-            <ChartContainer config={chartConfig} className="h-[300px] w-full">
-              <BarChart data={userGrowthData}>
-                 <CartesianGrid vertical={false} />
-                 <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
-                 <YAxis tickLine={false} axisLine={false} tickMargin={8} />
-                 <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
-                 <Bar dataKey="value" fill="var(--color-users)" radius={4} />
-              </BarChart>
-            </ChartContainer>
+            {isFetchingStats ? (
+               <div className="flex justify-center items-center h-[300px]">
+                  <Loader2 className="h-8 w-8 animate-spin" />
+               </div>
+            ) : (
+              <ChartContainer config={chartConfig} className="h-[300px] w-full">
+                <BarChart data={userGrowthData}>
+                  <CartesianGrid vertical={false} />
+                  <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} />
+                  <YAxis tickLine={false} axisLine={false} tickMargin={8} allowDecimals={false} />
+                  <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
+                  <Bar dataKey="value" fill="var(--color-users)" radius={4} />
+                </BarChart>
+              </ChartContainer>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -252,3 +304,4 @@ export default function DashboardPage() {
     </div>
   )
 }
+
