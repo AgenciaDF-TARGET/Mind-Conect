@@ -10,7 +10,7 @@ import { db } from '@/lib/firebase';
 import { collection, doc, onSnapshot, serverTimestamp, setDoc, deleteDoc } from 'firebase/firestore';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import InviteUsersModal from './invite-users-modal';
 
 type Conversation = {
     id: string; // chatRoomId or event slug
@@ -32,6 +32,7 @@ export default function VideoCallModal({ callee, onClose, callId: existingCallId
     const [isCameraOff, setIsCameraOff] = useState(false);
     const { toast } = useToast();
     const [callId, setCallId] = useState(existingCallId);
+    const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
     
     // For event rooms, we don't need the call creation/listening logic
     const isEventRoom = callee.otherUserId === 'event-room';
@@ -151,13 +152,8 @@ export default function VideoCallModal({ callee, onClose, callId: existingCallId
         }
     };
 
-    const copyMeetingLink = () => {
-        const link = window.location.href; // Grabs the current URL for the event
-        navigator.clipboard.writeText(link);
-        toast({ title: "Link copiado!", description: "O link da reunião foi copiado para a área de transferência." });
-    }
-
     return (
+        <>
         <div className="fixed inset-0 z-50 bg-[#202124] text-white flex flex-col">
             <main className="flex-1 relative flex items-center justify-center">
                 {/* Main video for the local user */}
@@ -173,16 +169,15 @@ export default function VideoCallModal({ callee, onClose, callId: existingCallId
                      <p className="text-xs text-muted-foreground">Vídeo indisponível</p>
                 </div>
 
-                <Card className="absolute top-4 left-4 z-20 w-80 text-left">
+                <Card className="absolute top-4 left-4 z-20 w-80 text-left text-foreground bg-background">
                     <CardContent className="p-4 space-y-3">
                         <div className="flex justify-between items-start">
                             <h3 className="font-semibold text-lg">Sua reunião está pronta</h3>
                             <Button variant="ghost" size="icon" className="h-6 w-6"><X className="h-4 w-4"/></Button>
                         </div>
-                        <Button className="w-full">
+                        <Button className="w-full" onClick={() => setIsInviteModalOpen(true)}>
                             <UserPlus className="mr-2 h-4 w-4"/> Adicionar outras pessoas
                         </Button>
-                        <p className="text-sm text-muted-foreground">Ou compartilhe este link da reunião com quem você quer que participe</p>
                     </CardContent>
                 </Card>
 
@@ -224,5 +219,10 @@ export default function VideoCallModal({ callee, onClose, callId: existingCallId
                 </div>
             </footer>
         </div>
+        <InviteUsersModal 
+            isOpen={isInviteModalOpen}
+            onClose={() => setIsInviteModalOpen(false)}
+        />
+        </>
     );
 }
