@@ -53,12 +53,16 @@ export default function MarketplacePage() {
   const handleCreateService = async (serviceData: ServiceFormValues) => {
     if (!user || !user.displayName) return;
     try {
-        const imageFile = serviceData.image;
-        const filePath = `services/${user.uid}/${Date.now()}_${imageFile.name}`;
-        const storageRef = ref(storage, filePath);
-        
-        await uploadBytes(storageRef, imageFile);
-        const imageUrl = await getDownloadURL(storageRef);
+        let imageUrl = "https://placehold.co/600x400.png";
+
+        if (serviceData.image) {
+            const imageFile = serviceData.image;
+            const filePath = `services/${user.uid}/${Date.now()}_${imageFile.name}`;
+            const storageRef = ref(storage, filePath);
+            
+            await uploadBytes(storageRef, imageFile);
+            imageUrl = await getDownloadURL(storageRef);
+        }
 
         await addDoc(collection(db, 'services'), {
             title: serviceData.title,

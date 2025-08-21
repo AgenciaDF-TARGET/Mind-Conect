@@ -28,7 +28,7 @@ const serviceFormSchema = z.object({
   description: z.string().min(20, 'A descrição deve ter pelo menos 20 caracteres.'),
   price: z.string().min(1, 'O preço é obrigatório.'),
   category: z.string({ required_error: 'A categoria é obrigatória.'}),
-  image: z.any().refine((file) => file instanceof File, 'A imagem de capa é obrigatória.'),
+  image: z.any().optional(),
   imageHint: z.string().optional(),
 });
 
@@ -60,6 +60,7 @@ export default function CreateServiceModal({ isOpen, onClose, onCreateService }:
     const file = event.target.files?.[0];
     if (!file) {
       fieldChange(undefined);
+      setImagePreview(null);
       return;
     };
 

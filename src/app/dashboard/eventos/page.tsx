@@ -62,12 +62,15 @@ export default function EventosPage() {
   const handleCreateEvent = async (data: EventFormValues) => {
     if (!user) return;
     try {
-        const imageFile = data.image;
-        const filePath = `events/${user.uid}/${Date.now()}_${imageFile.name}`;
-        const storageRef = ref(storage, filePath);
-        
-        await uploadBytes(storageRef, imageFile);
-        const imageUrl = await getDownloadURL(storageRef);
+        let imageUrl = "https://placehold.co/600x400.png";
+        if (data.image) {
+            const imageFile = data.image;
+            const filePath = `events/${user.uid}/${Date.now()}_${imageFile.name}`;
+            const storageRef = ref(storage, filePath);
+            
+            await uploadBytes(storageRef, imageFile);
+            imageUrl = await getDownloadURL(storageRef);
+        }
         
         await addDoc(collection(db, 'events'), {
             title: data.title,

@@ -29,7 +29,7 @@ const eventFormSchema = z.object({
   title: z.string().min(5, 'O título deve ter pelo menos 5 caracteres.'),
   date: z.date({ required_error: 'A data do evento é obrigatória.' }),
   location: z.string().min(3, 'A localização é obrigatória.'),
-  image: z.any().refine((file) => file instanceof File, 'A imagem de capa é obrigatória.'),
+  image: z.any().optional(),
 });
 
 export type EventFormValues = z.infer<typeof eventFormSchema>;
@@ -57,6 +57,7 @@ export default function CreateEventModal({ isOpen, onClose, onCreateEvent }: Cre
     const file = event.target.files?.[0];
     if (!file) {
       fieldChange(undefined);
+      setImagePreview(null);
       return;
     }
 
