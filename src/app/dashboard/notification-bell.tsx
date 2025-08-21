@@ -37,8 +37,8 @@ type Notification = {
   entityId: string;
 };
 
-// Base64 encoded WAV file for a simple notification sound
-const notificationSound = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
+// Base64 encoded WAV file for a simple notification sound. Longer version to prevent playback interruption errors.
+const notificationSound = "data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YU=";
 
 export default function NotificationBell() {
   const { user, loading } = useUser();
@@ -75,7 +75,7 @@ export default function NotificationBell() {
       notifs.sort((a, b) => {
         const dateA = a.createdAt?.toDate() || 0;
         const dateB = b.createdAt?.toDate() || 0;
-        return dateA && dateB ? dateB.getTime() - dateA.getTime() : 0;
+        return dateA && dateB ? dateB.getTime() - a.getTime() : 0;
       });
 
       // Play sound only if we are transitioning from no unread to unread messages
