@@ -124,9 +124,11 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         
         <div className="flex items-center gap-4 ml-auto md:ml-0">
            <NotificationBell />
-           <Button variant="ghost" size="icon" className="rounded-full md:hidden">
-            <MessageSquare className="h-5 w-5" />
-            <span className="sr-only">Chat</span>
+           <Button variant="ghost" size="icon" className="rounded-full md:hidden" asChild>
+            <Link href="/dashboard/chat">
+              <MessageSquare className="h-5 w-5" />
+              <span className="sr-only">Chat</span>
+            </Link>
           </Button>
           
             <DropdownMenu>
