@@ -4,11 +4,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { Camera, CameraOff, Expand, Mic, MicOff, Phone, UserPlus, Video, Volume2, Loader2 } from 'lucide-react';
+import { Camera, CameraOff, Expand, Mic, MicOff, Phone, UserPlus, Video, Volume2, Loader2, VideoOff } from 'lucide-react';
 import { useUser } from '@/contexts/user-context';
 import { db } from '@/lib/firebase';
 import { collection, doc, onSnapshot, serverTimestamp, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 import Image from 'next/image';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 type Conversation = {
     id: string; // chatRoomId
@@ -126,6 +127,7 @@ export default function VideoCallModal({ callee, onClose, callId: existingCallId
                 stream.getTracks().forEach(track => track.stop());
             }
         }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [toast]); // Removed onClose from dependencies to prevent re-triggering
     
     const handleEndCall = async () => {
@@ -166,43 +168,39 @@ export default function VideoCallModal({ callee, onClose, callId: existingCallId
 
     return (
         <div className="fixed inset-0 z-50 bg-gray-900 text-white flex flex-col">
-            {/* Remote User Image (Fullscreen Background) */}
-            <div className="absolute inset-0 w-full h-full bg-black">
+            {/* Background Image of Callee */}
+             <div className="absolute inset-0 w-full h-full bg-black">
                 <Image 
                     src={callee.avatarUrl} 
                     alt={`Foto de ${callee.name}`} 
                     fill={true}
-                    className="object-cover opacity-30 blur-sm" 
+                    className="object-cover opacity-20 blur-lg scale-110" 
                     data-ai-hint="person photo"
                 />
             </div>
-            <div className="absolute inset-0 bg-black/40"></div>
+
+             {/* Callee's avatar and info in the center */}
+            <main className="flex-1 flex flex-col items-center justify-center text-center z-10 p-4">
+                 <Avatar className="h-32 w-32 border-4 border-white/30 mb-4">
+                    <AvatarImage src={callee.avatarUrl} alt={callee.name} />
+                    <AvatarFallback>{callee.name.substring(0,2)}</AvatarFallback>
+                </Avatar>
+                <h2 className="text-4xl font-bold">{callee.name}</h2>
+                <p className="text-lg text-gray-300 flex items-center justify-center gap-2 mt-2">
+                    {callStatus === 'ringing' ? <Loader2 className="h-5 w-5 animate-spin" /> : <span className="h-2 w-2 rounded-full bg-green-500 animate-pulse"></span>}
+                    {getStatusText()}
+                </p>
+                <div className="mt-6 bg-black/30 backdrop-blur-sm p-3 rounded-lg flex items-center gap-2 text-sm text-yellow-300 border border-yellow-300/30">
+                    <VideoOff className="h-5 w-5" />
+                    <span>A transmissão de vídeo do outro participante não está disponível no momento.</span>
+                </div>
+            </main>
 
              {/* Local Video (Picture-in-Picture) */}
             <div className="absolute top-4 right-4 z-20">
-                <video ref={localVideoRef} className="w-32 h-48 md:w-48 md:h-64 object-cover rounded-lg shadow-lg border-2 border-white/20" autoPlay muted playsInline></video>
+                <video ref={localVideoRef} className="w-32 h-48 md:w-48 md:h-64 object-cover rounded-lg shadow-lg border-2 border-white/20 bg-black" autoPlay muted playsInline></video>
             </div>
             
-            <header className="relative z-10 p-4 flex justify-between items-start">
-                <div className="flex items-center gap-2">
-                    <Button variant="ghost" size="icon" className="bg-black/50 hover:bg-black/70 rounded-full h-10 w-10">
-                        <Expand className="h-5 w-5" />
-                    </Button>
-                </div>
-                <div className="text-center">
-                    <h2 className="text-2xl font-bold">{callee.name}</h2>
-                    <p className="text-sm text-gray-300 flex items-center justify-center gap-2">
-                        {callStatus === 'ringing' && <Loader2 className="h-4 w-4 animate-spin" />}
-                        {getStatusText()}
-                    </p>
-                </div>
-                <div className="flex flex-col gap-3">
-                    <Button variant="ghost" size="icon" className="bg-black/50 hover:bg-black/70 rounded-full h-10 w-10">
-                        <UserPlus className="h-5 w-5" />
-                    </Button>
-                </div>
-            </header>
-
             <footer className="relative z-10 mt-auto p-6">
                 <div className="flex justify-center items-center gap-4 bg-gray-900/60 backdrop-blur-md rounded-full p-3 max-w-sm mx-auto">
                      <Button variant="ghost" size="icon" className="rounded-full h-14 w-14 bg-white/20 hover:bg-white/30 text-white" onClick={handleToggleCamera}>
