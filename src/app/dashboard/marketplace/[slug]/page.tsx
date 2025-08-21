@@ -2,6 +2,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -27,15 +28,17 @@ type ServiceData = {
   whatYouGet: string[]; // This might need to be a simple string if not stored as an array
 };
 
-export default function ServiceDetailPage({ params }: { params: { slug: string } }) {
+export default function ServiceDetailPage() {
+  const params = useParams();
+  const slug = typeof params.slug === 'string' ? params.slug : '';
   const [serviceData, setServiceData] = useState<ServiceData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    if (params.slug) {
+    if (slug) {
       const fetchService = async () => {
         setIsLoading(true);
-        const serviceDocRef = doc(db, "services", params.slug);
+        const serviceDocRef = doc(db, "services", slug);
         const serviceDoc = await getDoc(serviceDocRef);
 
         if (serviceDoc.exists()) {
@@ -69,7 +72,7 @@ export default function ServiceDetailPage({ params }: { params: { slug: string }
       };
       fetchService();
     }
-  }, [params.slug]);
+  }, [slug]);
 
   if (isLoading) {
     return (
