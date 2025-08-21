@@ -46,8 +46,8 @@ export default function NotificationBell() {
 
     const q = query(
       collection(db, 'notifications'),
-      where('recipientId', '==', user.uid),
-      orderBy('createdAt', 'desc')
+      where('recipientId', '==', user.uid)
+      // orderBy('createdAt', 'desc') // This requires a composite index. We will sort on the client instead.
     );
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
@@ -60,6 +60,17 @@ export default function NotificationBell() {
         }
         notifs.push({ id: doc.id, ...data });
       });
+
+      // Sort notifications by date on the client-side
+      notifs.sort((a, b) => {
+        const dateA = a.createdAt?.toDate() || 0;
+        const dateB = b.createdAt?.toDate() || 0;
+        if (dateA && dateB) {
+            return dateB.getTime() - dateA.getTime();
+        }
+        return 0;
+      });
+
       setNotifications(notifs);
       setHasUnread(unread);
     });
