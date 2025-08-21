@@ -60,11 +60,14 @@ export default function EventosPage() {
   }, [loading, user]);
 
   const handleCreateEvent = async (data: EventFormValues) => {
-    if (!user) return;
+    if (!user) {
+        toast({ title: "Erro de Autenticação", description: "Você precisa estar logado para criar um evento.", variant: "destructive" });
+        return;
+    }
     try {
         let imageUrl = "https://placehold.co/600x400.png";
         if (data.image) {
-            const imageFile = data.image;
+            const imageFile = data.image as File;
             const filePath = `events/${user.uid}/${Date.now()}_${imageFile.name}`;
             const storageRef = ref(storage, filePath);
             
@@ -82,9 +85,9 @@ export default function EventosPage() {
             isLive: false,
         });
 
-    } catch (error) {
+    } catch (error: any) {
         console.error("Error creating event: ", error);
-        toast({ title: "Erro", description: "Não foi possível criar o evento.", variant: "destructive" });
+        toast({ title: "Erro ao Criar Evento", description: `Ocorreu um erro: ${error.message}`, variant: "destructive" });
     }
   };
 
