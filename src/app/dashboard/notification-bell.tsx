@@ -75,7 +75,7 @@ export default function NotificationBell() {
       notifs.sort((a, b) => {
         const dateA = a.createdAt?.toDate() || 0;
         const dateB = b.createdAt?.toDate() || 0;
-        return dateA && dateB ? dateB.getTime() - a.getTime() : 0;
+        return dateA && dateB ? dateB.getTime() - dateA.getTime() : 0;
       });
 
       // Play sound only if we are transitioning from no unread to unread messages
