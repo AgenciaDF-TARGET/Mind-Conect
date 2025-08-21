@@ -209,8 +209,8 @@ export default function ProfilePage() {
           <Image 
             src={newCoverDataUrl || profileData.coverUrl} 
             alt="Foto de capa" 
-            layout="fill" 
-            objectFit="cover" 
+            fill={true}
+            style={{objectFit: 'cover'}}
             className="w-full h-full" 
             data-ai-hint="abstract background" 
           />
@@ -232,8 +232,8 @@ export default function ProfilePage() {
           )}
         </div>
 
-        <div className="relative px-6">
-          <div className="absolute -top-16">
+        <div className="relative px-6 pb-6">
+          <div className="absolute -top-16 left-6">
             <div className="relative">
               <Avatar className="h-32 w-32 border-4 border-background bg-muted">
                 <AvatarImage src={newAvatarDataUrl || profileData.avatarUrl} alt={profileData.name} data-ai-hint="person avatar" />
@@ -252,23 +252,37 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <div className="pt-20 pb-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start">
-              <div>
-                <CardTitle className="text-3xl">{profileData.name}</CardTitle>
-                <p className="text-muted-foreground mt-1">{profileData.title}</p>
-                <p className="text-sm text-muted-foreground mt-2">
-                  {profileData.location} &middot;{' '}
-                  <Link href={`/dashboard/conexoes`} className="text-primary font-semibold hover:underline">
-                    {profileData.connections?.length || 0} conexões
-                  </Link>
-                </p>
+          <div className="pt-20">
+            <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
+               <div className='flex-1'>
+                 <CardTitle className="text-3xl">{profileData.name}</CardTitle>
+                 <p className="text-muted-foreground mt-1">{profileData.title}</p>
+                 <p className="text-sm text-muted-foreground mt-2">
+                   {profileData.location} &middot;{' '}
+                   <Link href={`/dashboard/conexoes`} className="text-primary font-semibold hover:underline">
+                     {profileData.connections?.length || 0} conexões
+                   </Link>
+                 </p>
+               </div>
+              <div className='flex-shrink-0'>
+                {isCurrentUser ? (
+                  <Button variant="outline" onClick={() => setIsModalOpen(true)}>
+                    <Edit className="mr-2 h-4 w-4" /> Editar Perfil
+                  </Button>
+                ) : (
+                   <div className="flex gap-2">
+                    <Button variant={isConnected ? 'secondary' : 'default'} onClick={handleToggleConnection} disabled={isConnecting}>
+                      {isConnecting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : (isConnected ? <UserCheck className="mr-2 h-4 w-4" /> : <UserPlus className="mr-2 h-4 w-4" />)}
+                      {isConnected ? 'Conectado' : 'Conectar'}
+                    </Button>
+                    <Button asChild variant="outline">
+                      <Link href={`/dashboard/chat?userId=${profileData.uid}`}>
+                        <MessageSquare className="mr-2 h-4 w-4" /> Mensagem
+                      </Link>
+                    </Button>
+                  </div>
+                )}
               </div>
-              {isCurrentUser && (
-                <Button variant="outline" onClick={() => setIsModalOpen(true)} className="mt-4 sm:mt-0">
-                  <Edit className="mr-2 h-4 w-4" /> Editar Perfil
-                </Button>
-              )}
             </div>
 
             {isCurrentUser && newAvatarDataUrl && (
@@ -276,20 +290,6 @@ export default function ProfilePage() {
                 {isSavingAvatar ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                 Salvar foto de perfil
               </Button>
-            )}
-
-            {!isCurrentUser && (
-              <div className="flex gap-2 mt-4">
-                <Button variant={isConnected ? 'secondary' : 'default'} onClick={handleToggleConnection} disabled={isConnecting}>
-                  {isConnecting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : (isConnected ? <UserCheck className="mr-2 h-4 w-4" /> : <UserPlus className="mr-2 h-4 w-4" />)}
-                  {isConnected ? 'Conectado' : 'Conectar'}
-                </Button>
-                <Button asChild variant="outline">
-                  <Link href={`/dashboard/chat?userId=${profileData.uid}`}>
-                    <MessageSquare className="mr-2 h-4 w-4" /> Mensagem
-                  </Link>
-                </Button>
-              </div>
             )}
           </div>
         </div>
@@ -339,3 +339,4 @@ export default function ProfilePage() {
     </div>
   );
 }
+
