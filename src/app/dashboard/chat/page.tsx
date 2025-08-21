@@ -1,13 +1,13 @@
 
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Search, Send, Paperclip, Mic, Phone, Video, MoreVertical, MessageSquare, Plus, Users, Loader2 } from 'lucide-react'
+import { Search, MessageSquare, Loader2, ArrowLeft, Edit } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import Link from 'next/link'
 import { useUser } from '@/contexts/user-context';
@@ -19,7 +19,6 @@ import {
   getDocs,
   doc,
   getDoc,
-  addDoc,
   serverTimestamp,
   orderBy,
   onSnapshot,
@@ -28,6 +27,7 @@ import {
 } from 'firebase/firestore';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import ChatWindow from './chat-window';
 
 
 type Conversation = {
@@ -55,9 +55,7 @@ export default function ChatPage() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
-  const [message, setMessage] = useState('');
   const [isLoadingConversations, setIsLoadingConversations] = useState(true);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
   
   const initialUserId = searchParams.get('userId');
 
@@ -159,11 +157,6 @@ export default function ChatPage() {
     return () => unsubscribe();
   }, [selectedConversation]);
   
-  // Effect to scroll to bottom of messages
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
-
 
   const handleCreateConversation = async (otherUserId: string) => {
       if (!user) return;
@@ -205,39 +198,6 @@ export default function ChatPage() {
   };
 
 
-  const handleSendMessage = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!message.trim() || !selectedConversation || !user || !profile) return;
-
-    const messagesRef = collection(db, 'chatRooms', selectedConversation.id, 'messages');
-    const chatRoomRef = doc(db, 'chatRooms', selectedConversation.id);
-    const notificationsRef = collection(db, 'notifications');
-
-    const newMessage = {
-        text: message,
-        senderId: user.uid,
-        createdAt: serverTimestamp(),
-    };
-    
-    await addDoc(messagesRef, newMessage);
-    await setDoc(chatRoomRef, { lastMessage: {text: message, createdAt: serverTimestamp()} }, { merge: true });
-
-    // Create notification for the other user
-    await addDoc(notificationsRef, {
-      recipientId: selectedConversation.otherUserId,
-      senderId: user.uid,
-      senderName: user.displayName || 'Alguém',
-      senderAvatarUrl: user.photoURL,
-      type: 'message',
-      entityId: selectedConversation.id, // chat room id
-      message: `${user.displayName} te enviou uma mensagem.`,
-      isRead: false,
-      createdAt: serverTimestamp(),
-    });
-
-    setMessage('');
-  }
-
   if (loading) {
     return (
         <div className="flex justify-center items-center h-[calc(100vh-theme(spacing.24))]">
@@ -247,24 +207,25 @@ export default function ChatPage() {
   }
 
   return (
-    <div className="h-[calc(100vh-theme(spacing.24))] flex border rounded-lg bg-card mt-6">
-      <Card className="w-1/3 flex flex-col rounded-r-none border-0 border-r">
+    <div className="h-[calc(100vh-theme(spacing.24))] md:flex md:border md:rounded-lg bg-card mt-0 md:mt-6 overflow-hidden">
+      {/* Conversation List - always visible on desktop, conditionally on mobile */}
+      <Card className={cn(
+        "w-full md:w-1/3 flex flex-col rounded-none md:rounded-r-none border-0 md:border-r",
+        selectedConversation && "hidden md:flex"
+      )}>
         <CardHeader className="p-4 border-b">
           <div className="flex items-center justify-between">
-             <h2 className="text-xl font-bold">Mensagens</h2>
             <div className="flex items-center gap-2">
-                <Button size="icon" variant="ghost">
-                    <Users />
+                <Button variant="ghost" size="icon" className="md:hidden" asChild>
+                    <Link href="/dashboard/feed"><ArrowLeft /></Link>
                 </Button>
-                <Button size="icon" variant="ghost">
-                    <Plus />
-                </Button>
+                <h2 className="text-xl font-bold">Mensagens</h2>
             </div>
+            <Button size="icon" variant="ghost">
+                <Edit />
+            </Button>
           </div>
-          <div className="relative mt-4">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-            <Input placeholder="Buscar conversas..." className="pl-10 bg-muted" />
-          </div>
+          <p className='text-sm font-semibold pt-2'>Caixa de entrada</p>
         </CardHeader>
         <CardContent className="p-0 flex-1 overflow-y-auto">
           {isLoadingConversations ? (
@@ -305,80 +266,18 @@ export default function ChatPage() {
         </CardContent>
       </Card>
       
-      <div className="w-2/3 flex flex-col rounded-l-none">
-        {selectedConversation ? (
-          <>
-            <header className="flex items-center p-4 border-b">
-                <div className="flex items-center gap-4">
-                    <Avatar className="h-10 w-10">
-                        <AvatarImage src={selectedConversation.avatarUrl} alt={selectedConversation.name} data-ai-hint="person avatar" />
-                        <AvatarFallback>{selectedConversation.fallback}</AvatarFallback>
-                    </Avatar>
-                    <div>
-                        <h3 className="font-semibold">{selectedConversation.name}</h3>
-                        <p className="text-sm text-muted-foreground">{selectedConversation.online ? 'Online' : 'Offline'}</p>
-                    </div>
-                </div>
-                <div className="ml-auto flex items-center gap-2">
-                    <Button variant="ghost" size="icon" asChild>
-                      <Link href={`/dashboard/eventos/call-${selectedConversation.id}`}>
-                        <Video />
-                      </Link>
-                    </Button>
-                    <Button variant="ghost" size="icon">
-                        <Phone />
-                    </Button>
-                    <Button variant="ghost" size="icon">
-                        <MoreVertical />
-                    </Button>
-                </div>
-            </header>
-
-            <main className="flex-1 p-6 overflow-y-auto bg-muted/40">
-              <div className="flex flex-col gap-4">
-                {messages.map(msg => (
-                  <div key={msg.id} className={cn("flex", msg.senderId === user?.uid ? 'justify-end' : 'justify-start')}>
-                    <div className={cn(
-                      "max-w-xs md:max-w-md lg:max-w-lg rounded-lg px-4 py-2",
-                      msg.senderId === user?.uid ? 'bg-primary text-primary-foreground' : 'bg-background'
-                    )}>
-                      <p>{msg.text}</p>
-                      <p className="text-xs text-right mt-1 opacity-70">
-                        {msg.createdAt ? new Date(msg.createdAt.toDate()).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : ''}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-                 <div ref={messagesEndRef} />
-              </div>
-            </main>
-
-            <footer className="p-4 border-t bg-background">
-              <form onSubmit={handleSendMessage} className="flex items-center gap-4">
-                <Button variant="ghost" size="icon" type="button">
-                  <Paperclip />
-                </Button>
-                <Input 
-                  placeholder="Digite uma mensagem..." 
-                  className="flex-1 bg-muted"
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                />
-                <Button size="icon" type="submit">
-                    {message.trim() ? <Send /> : <Mic />}
-                </Button>
-              </form>
-            </footer>
-          </>
-        ) : (
-          <div className="flex flex-1 items-center justify-center">
-            <div className="text-center text-muted-foreground">
-              <MessageSquare className="h-16 w-16 mx-auto mb-4" />
-              <p className="font-semibold">Selecione uma conversa</p>
-              <p>Escolha uma pessoa na lista para começar a conversar.</p>
-            </div>
-          </div>
-        )}
+      {/* Chat Window - conditionally visible on mobile, always on desktop */}
+      <div className={cn(
+        "w-full md:w-2/3 flex-col rounded-l-none",
+        selectedConversation ? "flex" : "hidden md:flex"
+      )}>
+        <ChatWindow 
+            selectedConversation={selectedConversation}
+            messages={messages}
+            user={user}
+            profile={profile}
+            onBack={() => setSelectedConversation(null)}
+        />
       </div>
     </div>
   )
