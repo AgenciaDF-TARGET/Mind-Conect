@@ -93,8 +93,8 @@ export default function ChatWindow({ selectedConversation, messages, user, profi
     }
     
     return (
-        <>
-            <header className="flex items-center p-4 border-b">
+        <div className="flex flex-col h-full w-full">
+            <header className="flex items-center p-4 border-b shrink-0">
                 <Button variant="ghost" size="icon" className="md:hidden mr-2" onClick={onBack}>
                     <ArrowLeft />
                 </Button>
@@ -145,7 +145,7 @@ export default function ChatWindow({ selectedConversation, messages, user, profi
               </div>
             </main>
 
-            <footer className="p-4 border-t bg-background">
+            <footer className="p-4 border-t bg-background shrink-0">
               <form onSubmit={handleSendMessage} className="flex items-center gap-4">
                 <Button variant="ghost" size="icon" type="button">
                   <Paperclip />
@@ -161,6 +161,6 @@ export default function ChatWindow({ selectedConversation, messages, user, profi
                 </Button>
               </form>
             </footer>
-        </>
+        </div>
     );
 }
