@@ -66,7 +66,7 @@ export default function LoginPage() {
   return (
     <div 
       className="flex min-h-screen items-center justify-center p-4 bg-cover bg-center"
-      style={{ backgroundImage: "url('https://images.unsplash.com/photo-1755816035473-1cdd08714ff8?q=80&w=580&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D')" }}
+      style={{ backgroundImage: "url('https://i.ibb.co/ycHvq3kW/80909.jpg')" }}
     >
       <div className="absolute inset-0 bg-black/60 -z-10"></div>
       <Card className="w-full max-w-md shadow-2xl z-10 bg-background/90 backdrop-blur-sm">
