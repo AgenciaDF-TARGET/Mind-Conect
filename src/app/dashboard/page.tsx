@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/chart"
 import type { ChartConfig } from "@/components/ui/chart"
 import { useUser } from '@/contexts/user-context';
-import { collection, getDocs, Timestamp, query, orderBy } from 'firebase/firestore';
+import { collection, Timestamp, query, orderBy, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { subMonths, format, subDays, subYears, eachDayOfInterval, eachMonthOfInterval, eachYearOfInterval } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -55,6 +55,7 @@ interface Member {
   fallback: string;
   role: 'admin' | 'moderator' | 'user';
   status: 'Active' | 'Blocked';
+  createdAt?: Timestamp;
   telefone?: string;
   cnpj?: string;
   seguimento?: string;
@@ -91,88 +92,80 @@ export default function DashboardPage() {
   }, [user, loading, router]);
 
   useEffect(() => {
-    if (isAuthorized) {
-        const fetchStats = async () => {
-            setIsFetchingStats(true);
-            try {
-                const usersCollectionRef = collection(db, "users");
-                const q = query(usersCollectionRef, orderBy('createdAt', 'desc'));
-                const userSnapshot = await getDocs(q);
-                
-                setTotalUsers(userSnapshot.size);
+    if (!isAuthorized) return;
 
-                const allUsers = userSnapshot.docs.map(doc => ({
-                    id: doc.id,
-                    fallback: doc.data().name?.substring(0,2) || 'SN',
-                    ...doc.data()
-                })) as Member[];
-                setMembers(allUsers);
+    setIsFetchingStats(true);
+    const usersCollectionRef = collection(db, "users");
+    const q = query(usersCollectionRef, orderBy('createdAt', 'desc'));
 
-                // Process user growth data
-                const now = new Date();
-                const usersByDate = userSnapshot.docs.map(doc => {
-                    const data = doc.data();
-                    const createdAt = data.createdAt;
-                    if (createdAt && createdAt instanceof Timestamp) {
-                       return createdAt.toDate();
+    const unsubscribe = onSnapshot(q, (userSnapshot) => {
+        setTotalUsers(userSnapshot.size);
+
+        const allUsers = userSnapshot.docs.map(doc => ({
+            id: doc.id,
+            fallback: doc.data().name?.substring(0,2) || 'SN',
+            ...doc.data()
+        })) as Member[];
+        setMembers(allUsers);
+
+        // Process user growth data
+        const now = new Date();
+        const usersByDate = allUsers
+            .map(u => u.createdAt instanceof Timestamp ? u.createdAt.toDate() : null)
+            .filter(Boolean) as Date[];
+        
+        let formattedGrowthData: GrowthData[] = [];
+        if(activeFilter === 'daily') {
+            const last7Days = eachDayOfInterval({ start: subDays(now, 6), end: now });
+            const userCounts = new Map<string, number>(last7Days.map(day => [format(day, 'yyyy-MM-dd'), 0]));
+            usersByDate.forEach(date => {
+                if (date >= subDays(now, 7)) {
+                    const key = format(date, 'yyyy-MM-dd');
+                    if (userCounts.has(key)) {
+                        userCounts.set(key, (userCounts.get(key) || 0) + 1);
                     }
-                    return null;
-                }).filter(Boolean) as Date[];
-                
-                let formattedGrowthData: GrowthData[] = [];
-                if(activeFilter === 'daily') {
-                    const last7Days = eachDayOfInterval({ start: subDays(now, 6), end: now });
-                    const userCounts = new Map<string, number>(last7Days.map(day => [format(day, 'yyyy-MM-dd'), 0]));
-                    usersByDate.forEach(date => {
-                        if (date > subDays(now, 7)) {
-                            const key = format(date, 'yyyy-MM-dd');
-                            if (userCounts.has(key)) {
-                                userCounts.set(key, (userCounts.get(key) || 0) + 1);
-                            }
-                        }
-                    });
-                    formattedGrowthData = Array.from(userCounts.entries()).map(([dateKey, value]) => ({
-                       label: format(new Date(dateKey), 'dd/MM'),
-                       value
-                    }));
-                } else if (activeFilter === 'monthly') {
-                    const last6Months = eachMonthOfInterval({ start: subMonths(now, 5), end: now });
-                    const userCounts = new Map<string, number>(last6Months.map(month => [format(month, 'yyyy-MM'), 0]));
-                     usersByDate.forEach(date => {
-                        const key = format(date, 'yyyy-MM');
-                        if (userCounts.has(key)) {
-                            userCounts.set(key, (userCounts.get(key) || 0) + 1);
-                        }
-                    });
-                     formattedGrowthData = Array.from(userCounts.entries()).map(([monthKey, value]) => ({
-                       label: format(new Date(monthKey + '-02'), 'MMM', { locale: ptBR }),
-                       value
-                    }));
-                } else { // yearly
-                    const last5Years = eachYearOfInterval({ start: subYears(now, 4), end: now });
-                    const userCounts = new Map<string, number>(last5Years.map(year => [format(year, 'yyyy'), 0]));
-                     usersByDate.forEach(date => {
-                        const key = format(date, 'yyyy');
-                        if (userCounts.has(key)) {
-                            userCounts.set(key, (userCounts.get(key) || 0) + 1);
-                        }
-                    });
-                    formattedGrowthData = Array.from(userCounts.entries()).map(([yearKey, value]) => ({
-                       label: yearKey,
-                       value
-                    }));
                 }
+            });
+            formattedGrowthData = Array.from(userCounts.entries()).map(([dateKey, value]) => ({
+                label: format(new Date(dateKey), 'dd/MM'),
+                value
+            }));
+        } else if (activeFilter === 'monthly') {
+            const last6Months = eachMonthOfInterval({ start: subMonths(now, 5), end: now });
+            const userCounts = new Map<string, number>(last6Months.map(month => [format(month, 'yyyy-MM'), 0]));
+              usersByDate.forEach(date => {
+                const key = format(date, 'yyyy-MM');
+                if (userCounts.has(key)) {
+                    userCounts.set(key, (userCounts.get(key) || 0) + 1);
+                }
+            });
+              formattedGrowthData = Array.from(userCounts.entries()).map(([monthKey, value]) => ({
+                label: format(new Date(monthKey + '-02'), 'MMM', { locale: ptBR }),
+                value
+            }));
+        } else { // yearly
+            const last5Years = eachYearOfInterval({ start: subYears(now, 4), end: now });
+            const userCounts = new Map<string, number>(last5Years.map(year => [format(year, 'yyyy'), 0]));
+              usersByDate.forEach(date => {
+                const key = format(date, 'yyyy');
+                if (userCounts.has(key)) {
+                    userCounts.set(key, (userCounts.get(key) || 0) + 1);
+                }
+            });
+            formattedGrowthData = Array.from(userCounts.entries()).map(([yearKey, value]) => ({
+                label: yearKey,
+                value
+            }));
+        }
 
-                setUserGrowthData(formattedGrowthData);
-
-            } catch (error) {
-                console.error("Error fetching stats:", error);
-            } finally {
-                setIsFetchingStats(false);
-            }
-        };
-        fetchStats();
-    }
+        setUserGrowthData(formattedGrowthData);
+        setIsFetchingStats(false);
+    }, (error) => {
+        console.error("Error fetching stats:", error);
+        setIsFetchingStats(false);
+    });
+    
+    return () => unsubscribe(); // Cleanup listener on component unmount
   }, [isAuthorized, activeFilter]);
   
   const handleViewUser = (user: Member) => {
@@ -221,7 +214,7 @@ export default function DashboardPage() {
                 <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-                {isFetchingStats && activeFilter === 'monthly' ? (
+                {isFetchingStats ? (
                     <Loader2 className="h-6 w-6 animate-spin" />
                 ) : (
                     <>
@@ -337,3 +330,5 @@ export default function DashboardPage() {
     </>
   )
 }
+
+    
