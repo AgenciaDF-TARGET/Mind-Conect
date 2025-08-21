@@ -39,6 +39,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { UserProvider, useUser } from '@/contexts/user-context';
 import { Logo } from '@/components/logo';
 import NotificationBell from './notification-bell';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import MobileNotificationSheet from './mobile-notification-sheet';
 
 const ADMIN_EMAIL = 'davi@dftarget.com.br';
 
@@ -80,7 +82,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
      { href: '/dashboard/feed', icon: Home, label: 'Início' },
      { href: '/dashboard/conexoes', icon: Users, label: 'Minha rede' },
      { href: '/dashboard/feed#post', icon: PlusCircle, label: 'Publicação' }, // Placeholder link
-     { href: '#', icon: Bell, label: 'Notificações' },
+     { key: 'notifications', icon: Bell, label: 'Notificações' },
      { href: '/dashboard/marketplace', icon: Store, label: 'Marketplace' },
   ]
 
@@ -190,19 +192,24 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       {/* Mobile Bottom Navigation */}
       <footer className="fixed bottom-0 left-0 right-0 z-40 border-t bg-background md:hidden">
         <nav className="flex items-center justify-around h-16">
-           {mobileNavItems.map((item) => (
+           {mobileNavItems.map((item) => {
+            if (item.key === 'notifications') {
+                return <MobileNotificationSheet key={item.key} item={item} />
+            }
+            return (
               <Link
                 key={item.href}
-                href={item.href}
+                href={item.href!}
                 className={cn(
                   "flex flex-col items-center justify-center gap-1 w-full h-full text-muted-foreground transition-colors hover:text-foreground",
-                  isActive(item.href) && "text-primary"
+                  item.href && isActive(item.href) && "text-primary"
                 )}
               >
                 <item.icon className="h-6 w-6" />
                 <span className="text-xs font-medium text-center">{item.label}</span>
               </Link>
-            ))}
+            )
+           })}
         </nav>
       </footer>
     </div>
