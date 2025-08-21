@@ -7,7 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Camera, CameraOff, Expand, Mic, MicOff, Phone, UserPlus, Video, Volume2, Loader2 } from 'lucide-react';
 import { useUser } from '@/contexts/user-context';
 import { db } from '@/lib/firebase';
-import { collection, doc, onSnapshot, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, doc, onSnapshot, serverTimestamp, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 
 type Conversation = {
     id: string; // chatRoomId
@@ -32,65 +32,59 @@ export default function VideoCallModal({ callee, onClose, callId: existingCallId
     const [callId, setCallId] = useState(existingCallId);
     const [callStatus, setCallStatus] = useState(existingCallId ? 'answered' : 'ringing');
     
-    // Create call or listen to existing call
+    // Effect to create a new call if one doesn't exist (i.e., this user is the caller)
     useEffect(() => {
-        if (!user) return;
-        let unsubscribe: () => void;
+        if (!user || existingCallId) return; // Don't create if answering or no user
         
-        const createOrJoinCall = async () => {
-            if (existingCallId) {
-                // User is answering, just listen for status changes
-                setCallId(existingCallId);
-            } else {
-                // User is calling, create a new call document
-                const newCallId = [user.uid, callee.otherUserId].sort().join('_');
-                const callDocRef = doc(db, 'calls', newCallId);
-                await setDoc(callDocRef, {
-                    callerId: user.uid,
-                    callerName: user.displayName,
-                    callerAvatarUrl: user.photoURL,
-                    calleeId: callee.otherUserId,
-                    calleeName: callee.name,
-                    calleeAvatarUrl: callee.avatarUrl,
-                    status: 'ringing',
-                    createdAt: serverTimestamp(),
-                });
-                setCallId(newCallId);
-            }
+        const createCall = async () => {
+            const newCallId = doc(collection(db, 'calls')).id; // Generate a unique ID
+            const callDocRef = doc(db, 'calls', newCallId);
+            await setDoc(callDocRef, {
+                callerId: user.uid,
+                callerName: user.displayName,
+                callerAvatarUrl: user.photoURL,
+                calleeId: callee.otherUserId,
+                calleeName: callee.name,
+                calleeAvatarUrl: callee.avatarUrl,
+                status: 'ringing',
+                createdAt: serverTimestamp(),
+            });
+            setCallId(newCallId);
         };
 
-        createOrJoinCall();
-        
-        return () => {
-            if (unsubscribe) {
-                unsubscribe();
-            }
-        };
+        createCall();
+
     }, [user, callee, existingCallId]);
 
-    // Listen for call status changes
+    // Effect to listen for call status changes (e.g., rejected, ended)
     useEffect(() => {
         if (!callId) return;
+
         const callDocRef = doc(db, 'calls', callId);
         const unsubscribe = onSnapshot(callDocRef, (doc) => {
-            const data = doc.data();
-            if (data) {
+            if (doc.exists()) {
+                const data = doc.data();
                 setCallStatus(data.status);
+
                 if (data.status === 'rejected' || data.status === 'ended') {
                     toast({
                         title: data.status === 'rejected' ? "Chamada Rejeitada" : "Chamada Encerrada",
                         description: `${callee.name} ${data.status === 'rejected' ? 'rejeitou a chamada.' : 'encerrou a chamada.'}`,
                     });
+                    // Caller should clean up the doc after seeing the status
+                    if(user?.uid === data.callerId) {
+                       deleteDoc(callDocRef);
+                    }
                     onClose();
                 }
             } else {
-                // Document might have been deleted (call ended)
+                // Document was deleted (e.g., call ended or rejected), so close the modal
                 onClose();
             }
         });
         
         return () => unsubscribe();
-    }, [callId, onClose, toast, callee.name]);
+    }, [callId, onClose, toast, callee.name, user?.uid]);
 
 
     useEffect(() => {
@@ -118,41 +112,46 @@ export default function VideoCallModal({ callee, onClose, callId: existingCallId
               title: 'Acesso à Câmera Negado',
               description: 'Por favor, habilite as permissões da câmera nas configurações do seu navegador.',
             });
-            onClose(); // Close modal if permission is denied
+            handleEndCall(); // Close modal if permission is denied
           }
         };
     
         getCameraPermission();
 
+        // Cleanup function to stop camera tracks when component unmounts
         return () => {
             if (videoRef.current && videoRef.current.srcObject) {
                 const stream = videoRef.current.srcObject as MediaStream;
                 stream.getTracks().forEach(track => track.stop());
             }
         }
-    }, [onClose, toast]);
+    }, [toast]); // Removed onClose from dependencies to prevent re-triggering
     
     const handleEndCall = async () => {
         if (callId) {
             const callDocRef = doc(db, 'calls', callId);
-            await updateDoc(callDocRef, { status: 'ended' });
+            // Deleting the document is cleaner than setting status to 'ended'
+            // The listener on the other side will pick up the deletion and close the modal.
+            await deleteDoc(callDocRef);
         }
-        onClose();
+        onClose(); // Close modal locally immediately
     };
 
     const handleToggleMute = () => {
-        setIsMuted(!isMuted);
+        const newMutedState = !isMuted;
+        setIsMuted(newMutedState);
         if (videoRef.current && videoRef.current.srcObject) {
             const stream = videoRef.current.srcObject as MediaStream;
-            stream.getAudioTracks().forEach(track => track.enabled = isMuted);
+            stream.getAudioTracks().forEach(track => track.enabled = !newMutedState);
         }
     };
     
     const handleToggleCamera = () => {
-        setIsCameraOff(!isCameraOff);
+        const newCameraOffState = !isCameraOff;
+        setIsCameraOff(newCameraOffState);
          if (videoRef.current && videoRef.current.srcObject) {
             const stream = videoRef.current.srcObject as MediaStream;
-            stream.getVideoTracks().forEach(track => track.enabled = isCameraOff);
+            stream.getVideoTracks().forEach(track => track.enabled = !newCameraOffState);
         }
     };
 

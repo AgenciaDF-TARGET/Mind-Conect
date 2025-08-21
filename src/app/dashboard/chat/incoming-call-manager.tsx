@@ -26,6 +26,7 @@ export default function IncomingCallManager() {
         if (!user) return;
 
         const callsRef = collection(db, 'calls');
+        // Listen for calls for the current user that are ringing
         const q = query(callsRef, where('calleeId', '==', user.uid), where('status', '==', 'ringing'));
 
         const unsubscribe = onSnapshot(q, (snapshot) => {
@@ -39,6 +40,23 @@ export default function IncomingCallManager() {
 
         return () => unsubscribe();
     }, [user]);
+    
+     useEffect(() => {
+        if (!user) return;
+        // Listen for calls that this user has answered on another device
+        const answeredQuery = query(collection(db, 'calls'), where('calleeId', '==', user.uid), where('status', '==', 'answered'));
+        const unsubscribeAnswered = onSnapshot(answeredQuery, (snapshot) => {
+            if (!snapshot.empty && !callInProgress) {
+                 const callDoc = snapshot.docs[0];
+                 const callData = { id: callDoc.id, ...callDoc.data() } as Call;
+                 // If a call is answered, start the video call but don't show incoming modal
+                 setCallInProgress(callData);
+                 setIncomingCall(null);
+            }
+        });
+
+        return () => unsubscribeAnswered();
+    }, [user, callInProgress]);
 
     const handleAccept = async () => {
         if (!incomingCall) return;
@@ -51,33 +69,36 @@ export default function IncomingCallManager() {
     const handleReject = async () => {
         if (!incomingCall) return;
         const callDocRef = doc(db, 'calls', incomingCall.id);
-        await updateDoc(callDocRef, { status: 'rejected' });
+        // Using deleteDoc instead of updateDoc to clean up rejected calls immediately
+        await deleteDoc(callDocRef);
         setIncomingCall(null);
     };
 
     const handleEndCall = () => {
         if (!callInProgress) return;
         const callDocRef = doc(db, 'calls', callInProgress.id);
-        // Clean up the call document after it has ended
+        // Clean up the call document after it has ended by deleting it
         deleteDoc(callDocRef); 
         setCallInProgress(null);
     };
     
+    // If a call is in progress, show the main video call window
     if (callInProgress) {
         return (
             <VideoCallModal 
-                callee={{
-                    id: '', // Not relevant here
+                callee={{ // From the callee's perspective, the caller is the "other user"
+                    id: callInProgress.id,
                     otherUserId: callInProgress.callerId,
                     name: callInProgress.callerName,
                     avatarUrl: callInProgress.callerAvatarUrl,
                 }}
                 onClose={handleEndCall}
-                callId={callInProgress.id}
+                callId={callInProgress.id} // Pass the callId to listen for status changes
             />
         )
     }
 
+    // If there is an incoming call, show the modal to accept/reject
     if (incomingCall) {
         return (
             <IncomingCallModal 
@@ -88,5 +109,6 @@ export default function IncomingCallManager() {
         );
     }
 
+    // Otherwise, render nothing
     return null;
 }

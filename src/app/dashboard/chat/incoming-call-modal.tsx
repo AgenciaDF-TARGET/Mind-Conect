@@ -4,7 +4,7 @@
 import Image from 'next/image';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Check, MessageSquare, Phone, X } from 'lucide-react';
+import { Check, Phone, X } from 'lucide-react';
 
 type Call = {
     callerName: string;
@@ -40,25 +40,17 @@ export default function IncomingCallModal({ caller, onAccept, onReject }: Incomi
                 <p className="text-lg text-gray-300">Chamada de vídeo recebida...</p>
             </header>
 
-            <footer className="relative z-10 w-full max-w-xs space-y-6">
-                 <div className="flex justify-between">
-                    <div className="flex flex-col items-center gap-2">
-                        <Button variant="ghost" size="icon" className="rounded-full h-16 w-16 bg-white/20 hover:bg-white/30 text-white">
-                            <MessageSquare className="h-7 w-7" />
-                        </Button>
-                        <span className="text-sm">Mensagem</span>
-                    </div>
-                 </div>
-                <div className="flex justify-between">
+            <footer className="relative z-10 w-full max-w-xs space-y-6 mb-8">
+                <div className="flex justify-around">
                      <div className="flex flex-col items-center gap-2">
                         <Button onClick={onReject} size="icon" className="rounded-full h-16 w-16 bg-red-500 hover:bg-red-600 text-white">
-                            <X className="h-8 w-8" />
+                            <Phone className="h-7 w-7 rotate-[135deg]" />
                         </Button>
                         <span className="text-sm">Recusar</span>
                     </div>
                      <div className="flex flex-col items-center gap-2">
                         <Button onClick={onAccept} size="icon" className="rounded-full h-16 w-16 bg-green-500 hover:bg-green-600 text-white">
-                            <Check className="h-8 w-8" />
+                            <Phone className="h-7 w-7" />
                         </Button>
                         <span className="text-sm">Aceitar</span>
                     </div>
