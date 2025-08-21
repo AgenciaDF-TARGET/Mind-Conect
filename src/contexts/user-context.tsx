@@ -3,7 +3,7 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, Dispatch, SetStateAction } from 'react';
 import { getAuth, onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
-import { doc, onSnapshot, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, onSnapshot, updateDoc, serverTimestamp, getDoc } from 'firebase/firestore';
 import { getDatabase, ref, onValue, goOffline, goOnline, onDisconnect, set } from "firebase/database";
 import { app, db } from '@/lib/firebase';
 
@@ -54,16 +54,6 @@ export function UserProvider({ children }: { children: ReactNode }) {
     const userStatusDatabaseRef = ref(rtdb, '/status/' + user.uid);
     const userStatusFirestoreRef = doc(db, '/users/' + user.uid);
 
-    const isOfflineForDatabase = {
-        state: 'offline',
-        last_changed: serverTimestamp(),
-    };
-
-    const isOnlineForDatabase = {
-        state: 'online',
-        last_changed: serverTimestamp(),
-    };
-    
     const isOfflineForFirestore = {
         online: false,
         lastSeen: serverTimestamp(),
@@ -78,13 +68,22 @@ export function UserProvider({ children }: { children: ReactNode }) {
     const connectedRef = ref(rtdb, '.info/connected');
     const unsubscribeConnected = onValue(connectedRef, (snap) => {
         if (snap.val() === false) {
-            updateDoc(userStatusFirestoreRef, isOfflineForFirestore);
+            // Use updateDoc only after confirming the document exists
+            getDoc(userStatusFirestoreRef).then(docSnap => {
+                if (docSnap.exists()) {
+                    updateDoc(userStatusFirestoreRef, isOfflineForFirestore);
+                }
+            });
             return;
         }
 
-        onDisconnect(userStatusDatabaseRef).set(isOfflineForDatabase).then(() => {
-            set(userStatusDatabaseRef, isOnlineForDatabase);
-            updateDoc(userStatusFirestoreRef, isOnlineForFirestore);
+        onDisconnect().set(isOfflineForFirestore).then(() => {
+            getDoc(userStatusFirestoreRef).then(docSnap => {
+                if (docSnap.exists()) {
+                    set(userStatusDatabaseRef, isOnlineForFirestore);
+                    updateDoc(userStatusFirestoreRef, isOnlineForFirestore);
+                }
+            });
         });
     });
 

@@ -76,7 +76,7 @@ export default function CadastroPage() {
       if (user.email === ADMIN_EMAIL) {
         router.push('/dashboard');
       } else {
-        router.push('/dashboard/profile/usuario-atual');
+        router.push('/dashboard/feed');
       }
 
     } catch (error: any) {
