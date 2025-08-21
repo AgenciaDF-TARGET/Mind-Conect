@@ -1,7 +1,7 @@
 
 'use client'
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import {
   Bell,
   MessageCircle,
@@ -24,6 +24,7 @@ import { collection, query, where, onSnapshot, orderBy, updateDoc, doc, getDocs,
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import Link from 'next/link';
+import { cn } from '@/lib/utils';
 
 type Notification = {
   id: string;
@@ -36,10 +37,21 @@ type Notification = {
   entityId: string;
 };
 
+// Base64 encoded WAV file for a simple notification sound
+const notificationSound = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
+
 export default function NotificationBell() {
   const { user, loading } = useUser();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [hasUnread, setHasUnread] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    // We only want to create the audio element once on the client side
+    if (typeof window !== 'undefined' && !audioRef.current) {
+        audioRef.current = new Audio(notificationSound);
+    }
+  }, []);
 
   useEffect(() => {
     if (!user) return;
@@ -47,40 +59,39 @@ export default function NotificationBell() {
     const q = query(
       collection(db, 'notifications'),
       where('recipientId', '==', user.uid)
-      // orderBy('createdAt', 'desc') // This requires a composite index. We will sort on the client instead.
     );
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      const notifs: Notification[] = [];
       let unread = false;
-      snapshot.forEach((doc) => {
-        const data = doc.data() as Omit<Notification, 'id'>;
-        if (!data.isRead) {
-          unread = true;
-        }
-        notifs.push({ id: doc.id, ...data });
+      const notifs: Notification[] = snapshot.docs.map(doc => {
+          const data = doc.data() as Omit<Notification, 'id'>;
+          if (!data.isRead) {
+            unread = true;
+          }
+          return { id: doc.id, ...data };
       });
-
+      
       // Sort notifications by date on the client-side
       notifs.sort((a, b) => {
         const dateA = a.createdAt?.toDate() || 0;
         const dateB = b.createdAt?.toDate() || 0;
-        if (dateA && dateB) {
-            return dateB.getTime() - dateA.getTime();
-        }
-        return 0;
+        return dateA && dateB ? dateB.getTime() - dateA.getTime() : 0;
       });
 
+      // Play sound only if we are transitioning from no unread to unread messages
+      if (unread && !hasUnread && audioRef.current) {
+         audioRef.current.play().catch(e => console.error("Error playing sound:", e));
+      }
+      
       setNotifications(notifs);
       setHasUnread(unread);
     });
 
     return () => unsubscribe();
-  }, [user]);
+  }, [user, hasUnread]);
 
   const handleOpenChange = async (open: boolean) => {
     if (open && hasUnread && user) {
-        // Mark all as read
         const q = query(collection(db, "notifications"), where("recipientId", "==", user.uid), where("isRead", "==", false));
         const querySnapshot = await getDocs(q);
         const batch = writeBatch(db);
@@ -105,9 +116,9 @@ export default function NotificationBell() {
     switch (notification.type) {
         case 'like':
         case 'comment':
-            return `/dashboard/feed#${notification.entityId}`; // Not a real link, just for example
+            return `/dashboard/feed#${notification.entityId}`;
         case 'message':
-            return `/dashboard/chat`; // Link to chat page
+            return `/dashboard/chat`;
         default:
             return '#';
     }
@@ -126,7 +137,7 @@ export default function NotificationBell() {
     <DropdownMenu onOpenChange={handleOpenChange}>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="rounded-full hidden md:flex relative">
-          <Bell className="h-5 w-5" />
+          <Bell className={cn("h-5 w-5", hasUnread && "animate-shake")} />
           {hasUnread && <span className="absolute top-1 right-1 block h-2.5 w-2.5 rounded-full bg-destructive ring-2 ring-background" />}
           <span className="sr-only">Notificações</span>
         </Button>
