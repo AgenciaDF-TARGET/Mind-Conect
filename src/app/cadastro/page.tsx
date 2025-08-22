@@ -64,7 +64,7 @@ export default function CadastroPage() {
           name: values.name,
           email: values.email,
           title: "Novo Usuário",
-          location: "Localização não definida",
+          location: values.endereco || "Localização não definida",
           about: "Escreva algo sobre você.",
           skills: [],
           connections: [],
