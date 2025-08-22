@@ -1,5 +1,5 @@
 
-'use client'
+'use client';
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -16,12 +16,14 @@ import {
 } from "@/components/ui/chart"
 import type { ChartConfig } from "@/components/ui/chart"
 import { useUser } from '@/contexts/user-context';
-import { collection, Timestamp, query, orderBy, onSnapshot } from 'firebase/firestore';
+import { collection, Timestamp, query, orderBy, onSnapshot, doc, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { subMonths, format, subDays, subYears, eachDayOfInterval, eachMonthOfInterval, eachYearOfInterval } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import UserDetailsModal from './user-details-modal';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { useToast } from '@/hooks/use-toast';
+
 
 const chartConfig: ChartConfig = {
   revenue: {
@@ -40,14 +42,7 @@ const chartConfig: ChartConfig = {
 
 const ADMIN_EMAIL = 'davi@dftarget.com.br';
 
-type GrowthData = {
-    label: string;
-    value: number;
-}
-
-type FilterType = 'daily' | 'monthly' | 'yearly';
-
-interface Member {
+export interface Member {
   id: string;
   name: string;
   email: string;
@@ -69,12 +64,13 @@ interface Member {
 export default function DashboardPage() {
   const { user, loading } = useUser();
   const router = useRouter();
+  const { toast } = useToast();
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [totalUsers, setTotalUsers] = useState(0);
-  const [userGrowthData, setUserGrowthData] = useState<GrowthData[]>([]);
+  const [userGrowthData, setUserGrowthData] = useState<any[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [isFetchingStats, setIsFetchingStats] = useState(true);
-  const [activeFilter, setActiveFilter] = useState<FilterType>('monthly');
+  const [activeFilter, setActiveFilter] = useState<'daily' | 'monthly' | 'yearly'>('monthly');
   const [selectedUser, setSelectedUser] = useState<Member | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -114,7 +110,7 @@ export default function DashboardPage() {
             .map(u => u.createdAt instanceof Timestamp ? u.createdAt.toDate() : null)
             .filter(Boolean) as Date[];
         
-        let formattedGrowthData: GrowthData[] = [];
+        let formattedGrowthData: any[] = [];
         if(activeFilter === 'daily') {
             const last7Days = eachDayOfInterval({ start: subDays(now, 6), end: now });
             const userCounts = new Map<string, number>(last7Days.map(day => [format(day, 'yyyy-MM-dd'), 0]));
@@ -171,6 +167,30 @@ export default function DashboardPage() {
   const handleViewUser = (user: Member) => {
     setSelectedUser(user);
     setIsModalOpen(true);
+  };
+  
+  const handleUpdateUser = async (updatedData: Partial<Member>) => {
+    if (!selectedUser) return;
+    const userDocRef = doc(db, 'users', selectedUser.id);
+    try {
+        await updateDoc(userDocRef, updatedData);
+        toast({
+            title: "Sucesso!",
+            description: "Os dados do usuário foram atualizados.",
+        });
+        const updatedMembers = members.map(m => m.id === selectedUser.id ? { ...m, ...updatedData } : m);
+        setMembers(updatedMembers);
+        setSelectedUser(prev => prev ? { ...prev, ...updatedData } : null);
+        return true;
+    } catch (error) {
+        console.error("Error updating user:", error);
+        toast({
+            title: "Erro",
+            description: "Não foi possível atualizar os dados do usuário.",
+            variant: "destructive",
+        });
+        return false;
+    }
   };
 
   if (loading || !isAuthorized) {
@@ -326,7 +346,12 @@ export default function DashboardPage() {
         </Card>
       </div>
     </div>
-    <UserDetailsModal user={selectedUser} isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
+    <UserDetailsModal 
+        user={selectedUser} 
+        isOpen={isModalOpen} 
+        onClose={() => setIsModalOpen(false)}
+        onSave={handleUpdateUser}
+    />
     </>
   )
 }
