@@ -67,6 +67,7 @@ export default function DashboardPage() {
   const { toast } = useToast();
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [totalUsers, setTotalUsers] = useState(0);
+  const [totalEvents, setTotalEvents] = useState(0);
   const [userGrowthData, setUserGrowthData] = useState<any[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [isFetchingStats, setIsFetchingStats] = useState(true);
@@ -91,10 +92,11 @@ export default function DashboardPage() {
     if (!isAuthorized) return;
 
     setIsFetchingStats(true);
+    
+    // User listener
     const usersCollectionRef = collection(db, "users");
-    const q = query(usersCollectionRef, orderBy('createdAt', 'desc'));
-
-    const unsubscribe = onSnapshot(q, (userSnapshot) => {
+    const usersQuery = query(usersCollectionRef, orderBy('createdAt', 'desc'));
+    const unsubscribeUsers = onSnapshot(usersQuery, (userSnapshot) => {
         setTotalUsers(userSnapshot.size);
 
         const allUsers = userSnapshot.docs.map(doc => ({
@@ -153,15 +155,30 @@ export default function DashboardPage() {
                 value
             }));
         }
-
         setUserGrowthData(formattedGrowthData);
-        setIsFetchingStats(false);
+        if(!isFetchingStats) setIsFetchingStats(false);
     }, (error) => {
-        console.error("Error fetching stats:", error);
+        console.error("Error fetching user stats:", error);
+        setIsFetchingStats(false);
+    });
+
+    // Event listener
+    const eventsCollectionRef = collection(db, "events");
+    const unsubscribeEvents = onSnapshot(eventsCollectionRef, (eventSnapshot) => {
+        setTotalEvents(eventSnapshot.size);
+        if(!isFetchingStats) setIsFetchingStats(false);
+    }, (error) => {
+        console.error("Error fetching event stats:", error);
         setIsFetchingStats(false);
     });
     
-    return () => unsubscribe(); // Cleanup listener on component unmount
+    // Initial load finished
+    Promise.all([new Promise(res => setTimeout(res, 500))]).then(() => setIsFetchingStats(false));
+
+    return () => {
+      unsubscribeUsers();
+      unsubscribeEvents();
+    };
   }, [isAuthorized, activeFilter]);
   
   const handleViewUser = (user: Member) => {
@@ -260,8 +277,16 @@ export default function DashboardPage() {
                 <Calendar className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-                <div className="text-2xl font-bold">+0</div>
-                <p className="text-xs text-muted-foreground">Nenhum evento recente</p>
+               {isFetchingStats ? (
+                    <Loader2 className="h-6 w-6 animate-spin" />
+                ) : (
+                    <>
+                        <div className="text-2xl font-bold">+{totalEvents}</div>
+                        <p className="text-xs text-muted-foreground">
+                            {totalEvents === 0 ? "Nenhum evento criado" : totalEvents === 1 ? "evento criado" : "eventos criados"}
+                        </p>
+                    </>
+                )}
             </CardContent>
         </Card>
       </div>
