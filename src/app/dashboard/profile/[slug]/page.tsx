@@ -340,3 +340,4 @@ export default function ProfilePage() {
   );
 }
 
+export const dynamic = 'force-dynamic';
