@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Trash2, UserX, Users, ShieldAlert, UserPlus, Loader2, UserCog } from 'lucide-react';
+import { MoreHorizontal, Trash2, UserX, Users, ShieldAlert, UserPlus, Loader2, UserCog, Edit } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useUser } from '@/contexts/user-context';
@@ -17,18 +17,14 @@ import { collection, onSnapshot, doc, updateDoc, deleteDoc, getDocs, writeBatch 
 import { db } from '@/lib/firebase';
 import Link from 'next/link';
 import { Skeleton } from '@/components/ui/skeleton';
+import UserDetailsModal from '../user-details-modal';
+import type { Member } from '../page';
 
 export const dynamic = 'force-dynamic';
 
 type UserRole = 'admin' | 'moderator' | 'user';
 
-interface ManagedUser {
-  id: string;
-  name: string;
-  email: string;
-  status: 'Active' | 'Blocked';
-  role: UserRole;
-  avatarUrl: string;
+interface ManagedUser extends Member {
   fallback: string;
 }
 
@@ -41,6 +37,9 @@ export default function UserManagementPage() {
   const [isLoadingUsers, setIsLoadingUsers] = useState(true);
   const { toast } = useToast();
   const [isDeletingAll, setIsDeletingAll] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<Member | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
 
   useEffect(() => {
     if (userLoading) {
@@ -69,7 +68,7 @@ export default function UserManagementPage() {
                 role: doc.data().role || 'user',
                 avatarUrl: doc.data().avatarUrl || `https://placehold.co/100x100.png`,
                 fallback: doc.data().name ? doc.data().name.substring(0, 2) : 'N/A',
-            }));
+            } as ManagedUser));
         setUsers(usersData);
         setIsLoadingUsers(false);
     }, (error) => {
@@ -174,6 +173,34 @@ export default function UserManagementPage() {
         setIsDeletingAll(false);
     }
   };
+  
+  const handleEditUser = (user: ManagedUser) => {
+    setSelectedUser(user);
+    setIsModalOpen(true);
+  };
+
+  const handleUpdateUser = async (updatedData: Partial<Member>) => {
+    if (!selectedUser) return false;
+    const userDocRef = doc(db, 'users', selectedUser.id);
+    try {
+        await updateDoc(userDocRef, updatedData);
+        toast({
+            title: "Sucesso!",
+            description: "Os dados do usuário foram atualizados.",
+        });
+        // Optimistic update in local state is handled by onSnapshot
+        setSelectedUser(prev => prev ? { ...prev, ...updatedData } : null);
+        return true;
+    } catch (error) {
+        console.error("Error updating user:", error);
+        toast({
+            title: "Erro",
+            description: "Não foi possível atualizar os dados do usuário.",
+            variant: "destructive",
+        });
+        return false;
+    }
+  };
 
   if (userLoading || (!user && !userLoading)) {
     return (
@@ -214,13 +241,14 @@ export default function UserManagementPage() {
   );
 
   return (
+    <>
     <div className="py-6">
       <Card>
         <CardHeader>
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
               <CardTitle>Gerenciamento de Usuários</CardTitle>
-              <CardDescription>Visualize, bloqueie e exclua usuários da plataforma.</CardDescription>
+              <CardDescription>Visualize, edite, bloqueie e exclua usuários da plataforma.</CardDescription>
             </div>
             <div className='flex gap-2'>
               <Button asChild>
@@ -303,6 +331,10 @@ export default function UserManagementPage() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Ações</DropdownMenuLabel>
+                         <DropdownMenuItem onClick={() => handleEditUser(u)}>
+                          <Edit className="mr-2 h-4 w-4" />
+                          Editar
+                        </DropdownMenuItem>
                         <DropdownMenuSub>
                             <DropdownMenuSubTrigger>
                                 <UserCog className="mr-2 h-4 w-4" />
@@ -359,5 +391,12 @@ export default function UserManagementPage() {
         </CardContent>
       </Card>
     </div>
+     <UserDetailsModal 
+        user={selectedUser} 
+        isOpen={isModalOpen} 
+        onClose={() => setIsModalOpen(false)}
+        onSave={handleUpdateUser}
+    />
+    </>
   );
 }
